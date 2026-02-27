@@ -6,6 +6,7 @@ import { progressRouter } from './routes/progress'
 import { booksRouter } from './routes/books'
 import { favoritesRouter } from './routes/favorites'
 import { authRouter } from './routes/auth'
+import { adminRouter } from './routes/admin'
 
 const app = express()
 app.use(cors({ origin: "http://localhost:5173" }))
@@ -25,6 +26,7 @@ app.use('/api', chaptersRouter)
 app.use('/api', progressRouter)
 app.use('/api', booksRouter)
 app.use('/api', favoritesRouter)
+app.use('/api', adminRouter)
 
 const port = process.env.PORT || 8000
 app.listen(port, () => console.log(`API on http://localhost:${port}`))

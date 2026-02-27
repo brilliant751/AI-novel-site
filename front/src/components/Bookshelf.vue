@@ -60,7 +60,7 @@ import { listFavorites, removeFavorite, type FavoriteBook } from '../services/fa
 import { getProgress, saveProgress } from '../services/progress'
 import { getToken } from '../services/auth'
 
-type Book = FavoriteBook & { summary?: string; progress?: number; fav?: boolean; chapters?: number }
+type Book = FavoriteBook & { summary: string; progress: number; fav: boolean; chapters?: number }
 
 export default defineComponent({
   name: 'Bookshelf',
@@ -126,8 +126,10 @@ export default defineComponent({
     const onUpdateProgress = (payload: { id: number; progress: number }) => {
       const idx = books.value.findIndex((x) => x.id === payload.id)
       if (idx >= 0) {
-        books.value[idx].progress = payload.progress
-        saveProgress(clientId, books.value[idx].id, Math.round((payload.progress / 100) * (books.value[idx].chapters ?? 0)), payload.progress / 100)
+        const current = books.value[idx]
+        if (!current) return
+        current.progress = payload.progress
+        saveProgress(clientId, current.id, Math.round((payload.progress / 100) * (current.chapters ?? 0)), payload.progress / 100)
           .catch(() => {})
       }
       // 同步更新抽屉内显示（如果仍打开）
@@ -138,7 +140,10 @@ export default defineComponent({
 
     const onToggleFav = (payload: { id: number }) => {
       const idx = books.value.findIndex((x) => x.id === payload.id)
-      if (idx >= 0) books.value[idx].fav = !books.value[idx].fav
+      if (idx >= 0) {
+        const current = books.value[idx]
+        if (current) current.fav = !current.fav
+      }
       if (selectedBook.value && selectedBook.value.id === payload.id) {
         selectedBook.value.fav = !selectedBook.value.fav
       }
@@ -149,7 +154,7 @@ export default defineComponent({
         error.value = '请先登录'
         return
       }
-      removeFavorite(clientId, b.id).catch(() => {})
+      removeFavorite(b.id).catch(() => {})
       onToggleFav({ id: b.id })
     }
 

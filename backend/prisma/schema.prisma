@@ -18,33 +18,68 @@ enum BookStatus {
   FINISHED
 }
 
+enum UserRole {
+  READER
+  AUTHOR
+  ADMIN
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Book {
-  id         Int         @id @default(autoincrement())
-  title      String
-  author     String
-  coverUrl   String?     @db.VarChar(500)
-  intro      String?     @db.Text
-  category   String?     @db.VarChar(50)
-  status     BookStatus  @default(SERIALIZING)
-  wordCount  Int         @default(0)
-  hotScore   Int         @default(0)
-  chapters   Chapter[]
-  favorites  Favorite[]
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id           Int           @id @default(autoincrement())
+  title        String
+  author       String
+  coverUrl     String?       @db.VarChar(500)
+  intro        String?       @db.Text
+  category     String?       @db.VarChar(50)
+  status       BookStatus    @default(SERIALIZING)
+  wordCount    Int           @default(0)
+  hotScore     Int           @default(0)
+  ownerId      Int?
+  owner        User?         @relation("BookOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  reviewStatus ReviewStatus  @default(PENDING)
+  reviewComment String?      @db.VarChar(500)
+  reviewedBy   Int?
+  reviewer     User?         @relation("BookReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+  publishedAt  DateTime?
+  viewCount    Int           @default(0)
+  favoriteCount Int          @default(0)
+  score        Int           @default(0)
+  categoryId   Int?
+  categoryRef  Category?     @relation("BookCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+  chapters     Chapter[]
+  favorites    Favorite[]
+  viewLogs     BookViewLog[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@index([title])
   @@index([author])
   @@index([category, status])
+  @@index([ownerId])
+  @@index([reviewStatus, createdAt])
+  @@index([categoryId, reviewStatus, createdAt])
+  @@index([score, updatedAt])
 }
 
 model User {
-  id           Int        @id @default(autoincrement())
-  email        String     @unique
-  passwordHash String
-  role         String     @default("reader")
-  favorites    Favorite[]
-  createdAt    DateTime   @default(now())
+  id                Int               @id @default(autoincrement())
+  email             String            @unique
+  passwordHash      String
+  role              UserRole          @default(READER)
+  isActive          Boolean           @default(true)
+  profile           Profile?
+  favorites         Favorite[]
+  ownedBooks        Book[]            @relation("BookOwner")
+  reviewedBooks     Book[]            @relation("BookReviewer")
+  viewLogs          BookViewLog[]
+  createdAt         DateTime          @default(now())
 }
 
 model Chapter {
@@ -81,4 +116,38 @@ model Favorite {
   book Book @relation(fields: [bookId], references: [id])
 
   @@unique([userId, bookId])
+}
+
+model Profile {
+  id                   Int      @id @default(autoincrement())
+  userId               Int      @unique
+  nickname             String?  @db.VarChar(100)
+  avatarUrl            String?  @db.VarChar(500)
+  bio                  String?  @db.Text
+  preferredCategoryIds Json?
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  books     Book[]   @relation("BookCategory")
+}
+
+model BookViewLog {
+  id        Int      @id @default(autoincrement())
+  bookId    Int
+  userId    Int?
+  clientId  String?
+  createdAt DateTime @default(now())
+
+  book Book  @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([bookId, createdAt])
+  @@index([userId, createdAt])
 }

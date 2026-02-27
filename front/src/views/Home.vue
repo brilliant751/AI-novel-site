@@ -1,72 +1,100 @@
 <template>
-  <div class="page-root">
-    <NavBar :active="active" @navigate="onNavigate" />
-    <main class="main-container">
-      <transition name="fade" mode="out-in">
-        <component :is="activeComponent" :key="active" />
-      </transition>
-    </main>
+  <div class="home">
+    <header class="topbar">
+      <h1>NovelSite</h1>
+      <nav>
+        <RouterLink to="/books">书库</RouterLink>
+        <RouterLink to="/ranking">排行榜</RouterLink>
+        <RouterLink to="/profile">个人中心</RouterLink>
+        <RouterLink v-if="isAuthor()" to="/author/new">发布作品</RouterLink>
+        <RouterLink v-if="isAdmin()" to="/admin">管理后台</RouterLink>
+        <RouterLink v-if="!user" to="/login">登录</RouterLink>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h2>最新上架</h2>
+      <p>仅展示已审核通过作品</p>
+    </section>
+
+    <section class="grid">
+      <div v-if="loading" class="hint">加载中...</div>
+      <div v-else-if="error" class="hint error">{{ error }}</div>
+      <article v-else v-for="book in list" :key="book.id" class="card">
+        <img :src="book.coverUrl || placeholder" class="cover" alt="" />
+        <div class="content">
+          <h3>{{ book.title }}</h3>
+          <div class="meta">{{ book.author }} · {{ book.category || '未分类' }}</div>
+          <p>{{ book.intro || '暂无简介' }}</p>
+          <div class="actions">
+            <RouterLink :to="`/reader/${book.id}`">开始阅读</RouterLink>
+            <RouterLink :to="`/categories/${book.categoryId}`" v-if="book.categoryId">同分类</RouterLink>
+          </div>
+        </div>
+      </article>
+    </section>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref } from 'vue'
-import NavBar from '../components/NavBar.vue'
-import Bookshelf from '../components/Bookshelf.vue'
-import Rankings from '../components/Rankings.vue'
-import SearchPage from '../components/SearchPage.vue'
-import Categories from '../components/Categories.vue'
-import Favorites from '../components/Favorites.vue'
+import { defineComponent, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { latestBooks } from '../services/books'
+import type { BookListItem } from '../services/books'
+import { getUser, isAdmin, isAuthor } from '../services/auth'
 
 export default defineComponent({
   name: 'HomeView',
-  components: { NavBar, Bookshelf, Rankings, SearchPage, Categories, Favorites },
+  components: { RouterLink },
   setup() {
-    const active = ref<'bookshelf'|'rankings'|'search'|'categories'|'favorites'>('bookshelf')
+    const list = ref<BookListItem[]>([])
+    const loading = ref(false)
+    const error = ref('')
+    const user = ref(getUser())
+    const placeholder = 'https://picsum.photos/seed/home/300/420'
 
-    const activeComponent = computed(() => {
-      switch (active.value) {
-        case 'bookshelf': return Bookshelf
-        case 'rankings': return Rankings
-        case 'search': return SearchPage
-        case 'categories': return Categories
-        case 'favorites': return Favorites
+    const load = async () => {
+      loading.value = true
+      error.value = ''
+      try {
+        const data = await latestBooks(12)
+        list.value = data.list
+      } catch (err) {
+        error.value = err instanceof Error ? err.message : '加载失败'
+      } finally {
+        loading.value = false
       }
-    })
-
-    const onNavigate = (name: typeof active.value) => {
-      active.value = name
     }
 
-    return { active, activeComponent, onNavigate }
+    onMounted(load)
+
+    return {
+      list,
+      loading,
+      error,
+      user,
+      placeholder,
+      isAuthor,
+      isAdmin
+    }
   }
 })
 </script>
 
 <style scoped>
-.page-root {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: #fafafa;
-}
-
-.main-container {
-  max-width: 1100px;
-  margin: 20px auto;
-  width: 100%;
-  padding: 16px;
-  box-sizing: border-box;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.04);
-}
-
-/* 简单淡入过渡 */
-.fade-enter-active, .fade-leave-active {
-  transition: opacity .25s ease;
-}
-.fade-enter-from, .fade-leave-to {
-  opacity: 0;
-}
+.home { padding: 20px; max-width: 1080px; margin: 0 auto; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.topbar nav { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero { margin: 20px 0; }
+.hero p { color: #666; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.card { display: flex; border: 1px solid #ececec; border-radius: 12px; overflow: hidden; background: #fff; }
+.cover { width: 88px; height: 124px; object-fit: cover; background: #f3f4f6; }
+.content { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.content h3 { margin: 0; font-size: 16px; }
+.meta { color: #666; font-size: 13px; }
+.content p { margin: 0; color: #3d3d3d; line-height: 1.5; font-size: 14px; }
+.actions { margin-top: auto; display: flex; gap: 10px; }
+.hint { padding: 12px; color: #666; }
+.hint.error { color: #b00020; }
 </style>

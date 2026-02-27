@@ -1,11 +1,6 @@
-import { getToken } from './auth'
+import { authHeaders } from './auth'
 
 const API = '/api' // 走 Vite 代理到 8000
-
-function authHeaders() {
-  const t = getToken()
-  return t ? { Authorization: `Bearer ${t}` } : {}
-}
 
 export async function getProgress(clientId: string, bookId: number) {
   const r = await fetch(`${API}/progress/${encodeURIComponent(clientId)}/books/${bookId}`, {

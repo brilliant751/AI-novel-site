@@ -1,80 +1,89 @@
 <template>
   <div class="books-root">
     <header class="bar">
-      <input v-model="keyword" @keyup.enter="reload" class="search" placeholder="搜索书名/作者，回车查询" />
+      <input v-model="keyword" @keyup.enter="reload" class="search" placeholder="搜索书名/作者" />
+      <input v-model="author" @keyup.enter="reload" class="search small" placeholder="作者" />
+      <input v-model.number="categoryId" @keyup.enter="reload" class="search small" type="number" min="1" placeholder="分类ID" />
       <button class="btn" @click="reload">搜索</button>
+      <RouterLink class="btn" to="/ranking">排行榜</RouterLink>
     </header>
 
-  <main class="grid">
-    <div v-if="loading" class="hint">加载中...</div>
-    <div v-else-if="error" class="hint error">加载失败：{{ error }}</div>
-    <div v-else-if="list.length===0" class="hint">没有找到相关书籍</div>
+    <main class="grid">
+      <div v-if="loading" class="hint">加载中...</div>
+      <div v-else-if="error" class="hint error">加载失败：{{ error }}</div>
+      <div v-else-if="list.length===0" class="hint">没有找到相关书籍</div>
 
-    <article v-for="b in list" :key="b.id" class="card" @click="openDetail(b.id)">
-      <img :src="b.coverUrl || placeholder" alt="" class="cover" />
-      <div class="info">
-        <h3 class="title">{{ b.title }}</h3>
-        <div class="meta">{{ b.author }} · {{ b.category || '未分类' }} · {{ humanStatus(b.status) }}</div>
-        <p class="intro">{{ b.intro || '暂无简介' }}</p>
-        <div class="actions">
-          <button class="btn small" @click.stop="toggleFav(b.id)">
-            {{ isFav(b.id) ? '取消收藏' : '收藏' }}
-          </button>
+      <article v-for="b in list" :key="b.id" class="card" @click="openDetail(b.id)">
+        <img :src="b.coverUrl || placeholder" alt="" class="cover" />
+        <div class="info">
+          <h3 class="title">{{ b.title }}</h3>
+          <div class="meta">{{ b.author }} · {{ b.category || '未分类' }} · {{ humanStatus(b.status) }}</div>
+          <p class="intro">{{ b.intro || '暂无简介' }}</p>
+          <div class="stats">
+            <small>浏览 {{ b.viewCount || 0 }}</small>
+            <small>收藏 {{ b.favoriteCount || 0 }}</small>
+            <small>评分 {{ b.score || 0 }}</small>
+          </div>
+          <div class="actions">
+            <button class="btn small" @click.stop="toggleFav(b.id)">
+              {{ isFav(b.id) ? '取消收藏' : '收藏' }}
+            </button>
+            <RouterLink class="btn small ghost" :to="`/categories/${b.categoryId}`" v-if="b.categoryId">同分类</RouterLink>
+          </div>
         </div>
-      </div>
-    </article>
-  </main>
-</div>
+      </article>
+    </main>
+  </div>
 </template>
 
 <script lang="ts">
 import { defineComponent, ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { listBooks, type BookListItem } from '../services/books'
-import { listFavorites, addFavorite, removeFavorite } from '../services/favorites'
+import { RouterLink, useRouter } from 'vue-router'
+import { searchBooks, type BookListItem } from '../services/books'
+import { addFavorite, listFavorites, removeFavorite } from '../services/favorites'
 import { getToken } from '../services/auth'
 
 export default defineComponent({
   name: 'BooksView',
+  components: { RouterLink },
   setup() {
     const router = useRouter()
     const keyword = ref('')
+    const author = ref('')
+    const categoryId = ref<number | undefined>(undefined)
     const list = ref<BookListItem[]>([])
     const loading = ref(false)
     const error = ref<string | null>(null)
     const placeholder = 'https://picsum.photos/seed/novel/300/420'
     const favorites = ref<Set<number>>(new Set())
 
-    const humanStatus = (s: string) => s === 'FINISHED' ? '完结' : '连载中'
-
-    const ensureClientId = () => {
-      const KEY = 'novels_client_id'
-      const cached = localStorage.getItem(KEY)
-      if (cached) return cached
-      const id = crypto.randomUUID?.() || String(Date.now())
-      localStorage.setItem(KEY, id)
-      return id
-    }
-    const clientId = ensureClientId()
+    const humanStatus = (s: string) => (s === 'FINISHED' ? '完结' : '连载中')
 
     const reload = async () => {
       loading.value = true
       error.value = null
       try {
-        const { list: data } = await listBooks({ keyword: keyword.value, page: 1, pageSize: 12, sort: 'hot' })
+        const { list: data } = await searchBooks({
+          keyword: keyword.value,
+          author: author.value,
+          categoryId: categoryId.value,
+          page: 1,
+          pageSize: 20
+        })
         list.value = data
-      } catch (e:any) {
-        error.value = e?.message || 'unknown error'
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : 'unknown error'
       } finally {
         loading.value = false
       }
     }
 
     const loadFavorites = async () => {
+      if (!getToken()) return
       try {
-        const favs = await listFavorites(clientId)
+        const favs = await listFavorites()
         favorites.value = new Set(favs.map((b) => b.id))
-      } catch (e:any) {
+      } catch (e) {
         console.warn('load favorites failed', e)
       }
     }
@@ -88,22 +97,19 @@ export default defineComponent({
       }
       try {
         if (isFav(id)) {
-          await removeFavorite(clientId, id)
+          await removeFavorite(id)
           favorites.value.delete(id)
-          favorites.value = new Set(favorites.value)
         } else {
-          await addFavorite(clientId, id)
+          await addFavorite(id)
           favorites.value.add(id)
-          favorites.value = new Set(favorites.value)
         }
-      } catch (e:any) {
-        error.value = e?.message || 'unknown error'
+        favorites.value = new Set(favorites.value)
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : 'unknown error'
       }
     }
 
     const openDetail = (id: number) => {
-      // 你已有的详情/弹窗路由名用这个替换；先临时跳阅读器以便联通
-      // router.push({ name: 'BookDetail', params: { id } })
       router.push({ name: 'Reader', params: { id } })
     }
 
@@ -112,29 +118,42 @@ export default defineComponent({
       await loadFavorites()
     })
 
-    return { keyword, list, loading, error, placeholder, humanStatus, reload, openDetail, toggleFav, isFav }
+    return {
+      keyword,
+      author,
+      categoryId,
+      list,
+      loading,
+      error,
+      placeholder,
+      humanStatus,
+      reload,
+      openDetail,
+      toggleFav,
+      isFav
+    }
   }
 })
 </script>
 
 <style scoped>
-.books-root{ padding: 16px; }
-.bar{ display:flex; gap:8px; margin-bottom:16px; }
-.search{ flex:1; padding:8px 10px; border:1px solid #e5e7eb; border-radius:8px; }
-.btn{ padding:8px 12px; border-radius:8px; border:1px solid #e5e7eb; background:#fff; cursor:pointer; }
-.grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
-.card{
-  display:flex; gap:12px; padding:10px; border:1px solid #f1f5f9; border-radius:12px; background:#fff; cursor:pointer;
-  transition: transform .1s ease, box-shadow .1s ease;
-}
-.card:hover{ transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.06); }
-.cover{ width:88px; height:120px; object-fit:cover; border-radius:8px; background:#f3f4f6; }
-.info{ display:flex; flex-direction:column; }
-.title{ margin:0; font-size:16px; }
-.meta{ color:#6b7280; font-size:12px; margin:6px 0; }
-.intro{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; color:#374151; font-size:14px; }
-.hint{ color:#6b7280; padding:10px; }
-.hint.error{ color:#c00; }
-.actions{ margin-top:auto; }
-.btn.small{ padding:6px 8px; font-size:12px; }
+.books-root { padding: 16px; max-width: 1100px; margin: 0 auto; }
+.bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.search { flex: 1; min-width: 180px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 8px; }
+.search.small { flex: 0 1 120px; }
+.btn { padding: 8px 12px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; text-decoration: none; color: inherit; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.card { display: flex; gap: 12px; padding: 10px; border: 1px solid #f1f5f9; border-radius: 12px; background: #fff; cursor: pointer; transition: transform .1s ease, box-shadow .1s ease; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0, 0, .06); }
+.cover { width: 88px; height: 120px; object-fit: cover; border-radius: 8px; background: #f3f4f6; }
+.info { display: flex; flex-direction: column; }
+.title { margin: 0; font-size: 16px; }
+.meta { color: #6b7280; font-size: 12px; margin: 6px 0; }
+.intro { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: #374151; font-size: 14px; margin: 0; }
+.stats { margin-top: 8px; display: flex; gap: 10px; color: #556; }
+.hint { color: #6b7280; padding: 10px; }
+.hint.error { color: #c00; }
+.actions { margin-top: auto; display: flex; gap: 8px; align-items: center; }
+.btn.small { padding: 6px 8px; font-size: 12px; }
+.btn.small.ghost { background: #f5f7ff; }
 </style>

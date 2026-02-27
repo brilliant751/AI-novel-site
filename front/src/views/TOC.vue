@@ -18,7 +18,7 @@
     <main class="toc-body">
       <ul class="list">
         <li
-          v-for="(m, idx) in filtered"
+          v-for="m in filtered"
           :key="m.id"
           :class="{ active: m.id-1 === highlightIndex }"
           @click="openChapter(m.id-1)"

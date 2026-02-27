@@ -8,9 +8,10 @@
       <label>密码</label>
       <input v-model="password" type="password" required minlength="6" placeholder="至少 6 位" />
 
-      <button class="btn" type="submit" :disabled="loading">{{ mode === 'login' ? '登录' : '注册并登录' }}</button>
-      <p class="muted">{{ mode === 'login' ? '还没有账号？' : '已有账号？' }}
-        <a href="#" @click.prevent="toggleMode">{{ mode === 'login' ? '去注册' : '去登录' }}</a>
+      <button class="btn" type="submit" :disabled="loading">登录</button>
+      <p class="muted">
+        没有账号？
+        <RouterLink to="/register">去注册</RouterLink>
       </p>
       <p v-if="error" class="error">失败：{{ error }}</p>
     </form>
@@ -19,77 +20,46 @@
 
 <script lang="ts">
 import { defineComponent, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { login, register, saveAuth } from '../services/auth'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { login, saveAuth } from '../services/auth'
 
 export default defineComponent({
   name: 'LoginView',
+  components: { RouterLink },
   setup() {
     const router = useRouter()
+    const route = useRoute()
     const email = ref('')
     const password = ref('')
-    const mode = ref<'login' | 'register'>('login')
     const loading = ref(false)
-    const error = ref<string | null>(null)
+    const error = ref('')
 
     const onSubmit = async () => {
       loading.value = true
-      error.value = null
+      error.value = ''
       try {
-        const fn = mode.value === 'login' ? login : register
-        const { token, user } = await fn(email.value, password.value)
+        const { token, user } = await login(email.value, password.value)
         saveAuth(token, user)
-        await router.push('/')
-      } catch (e:any) {
-        error.value = e?.message || 'unknown error'
+        const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+        await router.push(redirect)
+      } catch (err) {
+        error.value = err instanceof Error ? err.message : '登录失败'
       } finally {
         loading.value = false
       }
     }
 
-    const toggleMode = () => {
-      mode.value = mode.value === 'login' ? 'register' : 'login'
-      error.value = null
-    }
-
-    return { email, password, mode, loading, error, onSubmit, toggleMode }
+    return { email, password, loading, error, onSubmit }
   }
 })
 </script>
 
 <style scoped>
-.login-root{
-  min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background: linear-gradient(135deg,#f8fafc,#eef2ff);
-  padding:20px;
-}
-.card{
-  width:320px;
-  background:#fff;
-  padding:20px;
-  border-radius:12px;
-  box-shadow:0 16px 40px rgba(0,0,0,0.08);
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-label{ font-size:0.95rem; color:#333; }
-input{
-  padding:10px;
-  border-radius:8px;
-  border:1px solid #e0e0e0;
-}
-.btn{
-  padding:10px;
-  border:none;
-  border-radius:8px;
-  background:#1f3bff;
-  color:white;
-  cursor:pointer;
-}
-.muted{ color:#666; font-size:0.9rem; }
-.error{ color:#c00; }
+.login-root { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #f5f7fb; }
+.card { width: 320px; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; gap: 10px; }
+label { font-size: 14px; color: #333; }
+input { padding: 10px; border-radius: 8px; border: 1px solid #e0e0e0; }
+.btn { padding: 10px; border: none; border-radius: 8px; background: #1f3bff; color: white; cursor: pointer; }
+.muted { color: #666; font-size: 14px; }
+.error { color: #c00; }
 </style>
