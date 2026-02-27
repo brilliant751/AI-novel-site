@@ -1,0 +1,19 @@
+{
+    "sqltools.connections": [
+        {
+            "mysqlOptions": {
+                "authProtocol": "default",
+                "enableSsl": "Disabled"
+            },
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "104.233.184.127",
+            "port": 3306,
+            "driver": "MySQL",
+            "name": "site",
+            "database": "novelsite",
+            "username": "xcy",
+            "password": "Xcy275199"
+        }
+    ]
+}

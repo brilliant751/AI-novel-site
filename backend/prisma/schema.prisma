@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum BookStatus {
+  SERIALIZING
+  FINISHED
+}
+
+model Book {
+  id         Int         @id @default(autoincrement())
+  title      String
+  author     String
+  coverUrl   String?     @db.VarChar(500)
+  intro      String?     @db.Text
+  category   String?     @db.VarChar(50)
+  status     BookStatus  @default(SERIALIZING)
+  wordCount  Int         @default(0)
+  hotScore   Int         @default(0)
+  chapters   Chapter[]
+  favorites  Favorite[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([title])
+  @@index([author])
+  @@index([category, status])
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  passwordHash String
+  role         String     @default("reader")
+  favorites    Favorite[]
+  createdAt    DateTime   @default(now())
+}
+
+model Chapter {
+  id        Int      @id @default(autoincrement())
+  bookId    Int
+  index     Int      // 0-based
+  title     String
+  paragraphs Json     // string[] 存在 JSON
+  book      Book     @relation(fields: [bookId], references: [id])
+
+  @@unique([bookId, index])
+  @@index([bookId, index])
+}
+
+model ReadingProgress {
+  id           Int      @id @default(autoincrement())
+  clientId     String
+  bookId       Int
+  chapterIndex Int      @default(0)   // 0-based
+  scrollRatio  Float    @default(0)   // 0..1
+  updatedAt    DateTime @updatedAt
+
+  @@unique([clientId, bookId])
+  @@index([clientId, bookId])
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  bookId    Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  book Book @relation(fields: [bookId], references: [id])
+
+  @@unique([userId, bookId])
+}
