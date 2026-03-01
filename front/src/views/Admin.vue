@@ -1,31 +1,31 @@
 <template>
   <div class="admin">
     <header>
-      <h1>管理员后台</h1>
-      <button @click="reload" :disabled="loading">刷新</button>
+      <h1>{{ t('admin.title') }}</h1>
+      <button @click="reload" :disabled="loading">{{ t('admin.refresh') }}</button>
     </header>
 
     <section class="panel">
-      <h2>待审核作品</h2>
-      <p v-if="loading">加载中...</p>
+      <h2>{{ t('admin.pendingBooks') }}</h2>
+      <p v-if="loading">{{ t('common.loading') }}</p>
       <ul v-else-if="pending.length">
         <li v-for="book in pending" :key="book.id">
           <div>
             <strong>{{ book.title }}</strong>
-            <span> · {{ book.author }} · {{ book.category || '未分类' }}</span>
+            <span> · {{ book.author }} · {{ book.category || t('common.uncategorized') }}</span>
           </div>
           <div class="actions">
-            <input v-model="comments[book.id]" placeholder="审核意见（可选）" />
-            <button @click="review(book.id, 'approve')">通过</button>
-            <button class="danger" @click="review(book.id, 'reject')">驳回</button>
+            <input v-model="comments[book.id]" :placeholder="t('admin.reviewComment')" />
+            <button @click="review(book.id, 'approve')">{{ t('admin.approve') }}</button>
+            <button class="danger" @click="review(book.id, 'reject')">{{ t('admin.reject') }}</button>
           </div>
         </li>
       </ul>
-      <p v-else>暂无待审作品</p>
+      <p v-else>{{ t('admin.noPending') }}</p>
     </section>
 
     <section class="panel">
-      <h2>用户角色管理</h2>
+      <h2>{{ t('admin.userRoleMgmt') }}</h2>
       <ul v-if="users.length">
         <li v-for="user in users" :key="user.id">
           <span>{{ user.email }}</span>
@@ -36,7 +36,7 @@
           </select>
         </li>
       </ul>
-      <p v-else>暂无用户</p>
+      <p v-else>{{ t('admin.noUsers') }}</p>
     </section>
 
     <p v-if="message">{{ message }}</p>
@@ -47,10 +47,12 @@
 import { defineComponent, onMounted, ref } from 'vue'
 import { listPendingBooks, listUsers, reviewBook, updateUserRole } from '../services/admin'
 import type { PendingBook, AdminUser } from '../services/admin'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'AdminView',
   setup() {
+    const { t } = useI18n()
     const pending = ref<PendingBook[]>([])
     const users = ref<AdminUser[]>([])
     const comments = ref<Record<number, string>>({})
@@ -65,7 +67,7 @@ export default defineComponent({
         pending.value = pendingList
         users.value = userList
       } catch (error) {
-        message.value = error instanceof Error ? error.message : '加载失败'
+        message.value = error instanceof Error ? error.message : t('admin.loadFailed')
       } finally {
         loading.value = false
       }
@@ -77,7 +79,7 @@ export default defineComponent({
         await reviewBook(bookId, action, comments.value[bookId] || '')
         await reload()
       } catch (error) {
-        message.value = error instanceof Error ? error.message : '审核失败'
+        message.value = error instanceof Error ? error.message : t('admin.reviewFailed')
       }
     }
 
@@ -89,12 +91,12 @@ export default defineComponent({
         await updateUserRole(userId, role)
         await reload()
       } catch (error) {
-        message.value = error instanceof Error ? error.message : '更新角色失败'
+        message.value = error instanceof Error ? error.message : t('admin.roleFailed')
       }
     }
 
     onMounted(reload)
-    return { pending, users, comments, loading, message, reload, review, changeRole }
+    return { pending, users, comments, loading, message, reload, review, changeRole, t }
   }
 })
 </script>

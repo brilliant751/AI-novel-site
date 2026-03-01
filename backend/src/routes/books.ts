@@ -14,6 +14,99 @@ type RequestAuth = {
   query: Record<string, string | undefined>
 }
 
+type ParsedChapter = {
+  title: string
+  paragraphs: string[]
+}
+
+const CHAPTER_TITLE_REGEX = /^\s*(第[\s　]*[0-9零一二三四五六七八九十百千万亿两〇]+[\s　]*[章节回卷集部篇][^\n\r]*|chapter[\s　]*\d+[^\n\r]*|chap\.[\s　]*\d+[^\n\r]*)\s*$/i
+const FULL_UPLOAD_FORMAT_HINT = '每章标题单独占一行，例如“第1章 开始”或“Chapter 1 Begin”，正文写在标题下方。'
+
+function normalizeTxt(input: string) {
+  return input.replace(/\uFEFF/g, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+}
+
+function splitParagraphs(input: string) {
+  return input
+    .split(/\n{2,}/)
+    .map((block) => block.split('\n').map((line) => line.trim()).filter(Boolean).join(' '))
+    .map((block) => block.trim())
+    .filter(Boolean)
+}
+
+function parseSingleChapterTxt(txtContent: string, chapterTitle?: string): ParsedChapter {
+  const normalized = normalizeTxt(txtContent).trim()
+  if (!normalized) throw new Error('txt content is empty')
+
+  const lines = normalized.split('\n')
+  const firstNonEmpty = lines.findIndex((line) => line.trim().length > 0)
+  if (firstNonEmpty < 0) throw new Error('txt content is empty')
+
+  const firstLine = (lines[firstNonEmpty] ?? '').trim()
+  if (!firstLine) throw new Error('txt content is empty')
+  const hasTitleInTxt = CHAPTER_TITLE_REGEX.test(firstLine)
+  const title = String(chapterTitle || '').trim() || (hasTitleInTxt ? firstLine : '')
+  const bodyRaw = hasTitleInTxt ? lines.slice(firstNonEmpty + 1).join('\n') : normalized
+  const paragraphs = splitParagraphs(bodyRaw)
+
+  if (paragraphs.length === 0) {
+    throw new Error('chapter content is empty')
+  }
+
+  return { title, paragraphs }
+}
+
+function parseWholeBookTxt(txtContent: string): ParsedChapter[] {
+  const normalized = normalizeTxt(txtContent).trim()
+  if (!normalized) throw new Error('txt content is empty')
+
+  const lines = normalized.split('\n')
+  const titleIndexes = lines
+    .map((line, index) => ({ line: line.trim(), index }))
+    .filter((item) => CHAPTER_TITLE_REGEX.test(item.line))
+    .map((item) => item.index)
+
+  if (!titleIndexes.length) {
+    throw new Error(`无法识别章节标题。${FULL_UPLOAD_FORMAT_HINT}`)
+  }
+
+  const chapters: ParsedChapter[] = []
+  for (let i = 0; i < titleIndexes.length; i += 1) {
+    const start = titleIndexes[i]
+    if (start === undefined) continue
+    const end = i + 1 < titleIndexes.length ? (titleIndexes[i + 1] ?? lines.length) : lines.length
+    const title = (lines[start] ?? '').trim()
+    const body = lines.slice(start + 1, end).join('\n')
+    const paragraphs = splitParagraphs(body)
+    chapters.push({ title, paragraphs: paragraphs.length ? paragraphs : [''] })
+  }
+  return chapters
+}
+
+function calculateWordCount(chapters: ParsedChapter[]) {
+  return chapters.reduce((total, chapter) => {
+    const chapterText = `${chapter.title}${chapter.paragraphs.join('')}`.replace(/\s+/g, '')
+    return total + chapterText.length
+  }, 0)
+}
+
+async function refreshBookWordCount(bookId: number) {
+  const chapters = await prisma.chapter.findMany({
+    where: { bookId },
+    select: { title: true, paragraphs: true }
+  })
+  const normalized = chapters.map((chapter) => ({
+    title: chapter.title,
+    paragraphs: Array.isArray(chapter.paragraphs) ? (chapter.paragraphs as string[]) : []
+  }))
+  const wordCount = calculateWordCount(normalized)
+  await prisma.book.update({
+    where: { id: bookId },
+    data: { wordCount }
+  })
+  return wordCount
+}
+
 function toBookListItem(book: any) {
   return {
     id: book.id,
@@ -285,6 +378,120 @@ booksRouter.patch('/books/:id', requireAuth, async (req: RequestAuth, res) => {
   })
 
   return res.json(toBookListItem(saved))
+})
+
+booksRouter.post('/books/:id/chapters/upload', requireAuth, requireRole(UserRole.AUTHOR, UserRole.ADMIN), async (req: RequestAuth, res) => {
+  const bookId = Number(req.params.id)
+  if (!Number.isFinite(bookId)) return res.status(400).json({ error: 'bad id' })
+
+  const book = await prisma.book.findUnique({ where: { id: bookId } })
+  if (!book) return res.status(404).json({ error: 'book not found' })
+  const role = req.auth?.role
+  const userId = Number(req.auth?.userId)
+  const canEdit = role === UserRole.ADMIN || book.ownerId === userId
+  if (!canEdit) return res.status(403).json({ error: 'forbidden' })
+
+  const txtContent = String(req.body?.txtContent || '')
+  if (!txtContent.trim()) return res.status(400).json({ error: 'txtContent required' })
+
+  let parsed: ParsedChapter
+  try {
+    parsed = parseSingleChapterTxt(txtContent, req.body?.chapterTitle ? String(req.body.chapterTitle) : '')
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'invalid chapter txt'
+    return res.status(400).json({ error: message })
+  }
+
+  const chapterIndexRaw = Number(req.body?.chapterIndex)
+  const latest = await prisma.chapter.findFirst({
+    where: { bookId },
+    orderBy: { index: 'desc' },
+    select: { index: true }
+  })
+  const chapterIndex = Number.isFinite(chapterIndexRaw) && chapterIndexRaw >= 0
+    ? Math.floor(chapterIndexRaw)
+    : (latest?.index ?? -1) + 1
+  const title = parsed.title || `Chapter ${chapterIndex + 1}`
+
+  await prisma.chapter.upsert({
+    where: { bookId_index: { bookId, index: chapterIndex } },
+    update: {
+      title,
+      paragraphs: parsed.paragraphs as any
+    },
+    create: {
+      bookId,
+      index: chapterIndex,
+      title,
+      paragraphs: parsed.paragraphs as any
+    }
+  })
+
+  const wordCount = await refreshBookWordCount(bookId)
+  return res.json({
+    bookId,
+    chapterIndex,
+    title,
+    paragraphsCount: parsed.paragraphs.length,
+    wordCount
+  })
+})
+
+booksRouter.post('/books/:id/chapters/upload-full', requireAuth, requireRole(UserRole.AUTHOR, UserRole.ADMIN), async (req: RequestAuth, res) => {
+  const bookId = Number(req.params.id)
+  if (!Number.isFinite(bookId)) return res.status(400).json({ error: 'bad id' })
+
+  const book = await prisma.book.findUnique({ where: { id: bookId } })
+  if (!book) return res.status(404).json({ error: 'book not found' })
+  const role = req.auth?.role
+  const userId = Number(req.auth?.userId)
+  const canEdit = role === UserRole.ADMIN || book.ownerId === userId
+  if (!canEdit) return res.status(403).json({ error: 'forbidden' })
+
+  const txtContent = String(req.body?.txtContent || '')
+  if (!txtContent.trim()) return res.status(400).json({ error: 'txtContent required' })
+
+  let parsedChapters: ParsedChapter[]
+  try {
+    parsedChapters = parseWholeBookTxt(txtContent)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'invalid whole book txt'
+    return res.status(400).json({ error: message, formatHint: FULL_UPLOAD_FORMAT_HINT })
+  }
+  if (parsedChapters.length > 3000) {
+    return res.status(400).json({ error: 'too many chapters (max 3000)' })
+  }
+
+  const replace = req.body?.replace !== false
+  let startIndex = 0
+
+  if (replace) {
+    await prisma.chapter.deleteMany({ where: { bookId } })
+  } else {
+    const latest = await prisma.chapter.findFirst({
+      where: { bookId },
+      orderBy: { index: 'desc' },
+      select: { index: true }
+    })
+    startIndex = (latest?.index ?? -1) + 1
+  }
+
+  const chapterData = parsedChapters.map((chapter, index) => ({
+    bookId,
+    index: startIndex + index,
+    title: chapter.title || `Chapter ${startIndex + index + 1}`,
+    paragraphs: chapter.paragraphs as any
+  }))
+
+  await prisma.chapter.createMany({ data: chapterData })
+  const wordCount = await refreshBookWordCount(bookId)
+
+  return res.json({
+    bookId,
+    chaptersCount: parsedChapters.length,
+    startIndex,
+    wordCount
+  })
 })
 
 booksRouter.delete('/books/:id', requireAuth, async (req: RequestAuth, res) => {

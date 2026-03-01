@@ -158,3 +158,57 @@ export async function deleteBook(id: number) {
   if (!r.ok) throw new Error('delete book failed')
   return r.json() as Promise<{ ok: true }>
 }
+
+export async function uploadBookChapterTxt(
+  id: number,
+  file: File,
+  options?: { chapterIndex?: number; chapterTitle?: string }
+) {
+  const txtContent = await file.text()
+  const r = await fetch(`${API}/books/${id}/chapters/upload`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      txtContent,
+      chapterIndex: options?.chapterIndex,
+      chapterTitle: options?.chapterTitle
+    })
+  })
+  if (!r.ok) {
+    const data = (await r.json().catch(() => ({}))) as { error?: string }
+    throw new Error(data.error || 'upload chapter txt failed')
+  }
+  return r.json() as Promise<{
+    bookId: number
+    chapterIndex: number
+    title: string
+    paragraphsCount: number
+    wordCount: number
+  }>
+}
+
+export async function uploadWholeBookTxt(
+  id: number,
+  file: File,
+  options?: { replace?: boolean }
+) {
+  const txtContent = await file.text()
+  const r = await fetch(`${API}/books/${id}/chapters/upload-full`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      txtContent,
+      replace: options?.replace ?? true
+    })
+  })
+  if (!r.ok) {
+    const data = (await r.json().catch(() => ({}))) as { error?: string }
+    throw new Error(data.error || 'upload whole book txt failed')
+  }
+  return r.json() as Promise<{
+    bookId: number
+    chaptersCount: number
+    startIndex: number
+    wordCount: number
+  }>
+}

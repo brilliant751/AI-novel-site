@@ -1,19 +1,19 @@
 <template>
   <div class="login-root">
     <form class="card" @submit.prevent="onSubmit">
-      <h2>登录</h2>
-      <label>邮箱</label>
+      <h2>{{ t('login.title') }}</h2>
+      <label>{{ t('login.email') }}</label>
       <input v-model="email" type="email" required placeholder="you@example.com" />
 
-      <label>密码</label>
-      <input v-model="password" type="password" required minlength="6" placeholder="至少 6 位" />
+      <label>{{ t('login.password') }}</label>
+      <input v-model="password" type="password" required minlength="6" :placeholder="t('login.passwordHint')" />
 
-      <button class="btn" type="submit" :disabled="loading">登录</button>
+      <button class="btn" type="submit" :disabled="loading">{{ t('login.submit') }}</button>
       <p class="muted">
-        没有账号？
-        <RouterLink to="/register">去注册</RouterLink>
+        {{ t('login.noAccount') }}
+        <RouterLink to="/register">{{ t('login.goRegister') }}</RouterLink>
       </p>
-      <p v-if="error" class="error">失败：{{ error }}</p>
+      <p v-if="error" class="error">{{ t('common.failed') }}: {{ error }}</p>
     </form>
   </div>
 </template>
@@ -22,11 +22,13 @@
 import { defineComponent, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { login, saveAuth } from '../services/auth'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'LoginView',
   components: { RouterLink },
   setup() {
+    const { t } = useI18n()
     const router = useRouter()
     const route = useRoute()
     const email = ref('')
@@ -43,13 +45,13 @@ export default defineComponent({
         const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
         await router.push(redirect)
       } catch (err) {
-        error.value = err instanceof Error ? err.message : '登录失败'
+        error.value = err instanceof Error ? err.message : t('login.failed')
       } finally {
         loading.value = false
       }
     }
 
-    return { email, password, loading, error, onSubmit }
+    return { email, password, loading, error, onSubmit, t }
   }
 })
 </script>

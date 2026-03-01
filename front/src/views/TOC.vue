@@ -1,8 +1,8 @@
 <template>
   <div class="toc-root" :style="vars">
     <header class="toc-head">
-      <button class="btn" @click="goBack">← 返回阅读</button>
-      <div class="title">目录 — 书籍 {{ id }}</div>
+      <button class="btn" @click="goBack">{{ t('toc.backReader') }}</button>
+      <div class="title">{{ t('toc.title', { id }) }}</div>
       <div class="right"></div>
     </header>
 
@@ -10,9 +10,9 @@
       <input
         v-model="q"
         class="search"
-        placeholder="搜索章节标题（支持数字：如 12）"
+        :placeholder="t('toc.searchPlaceholder')"
       />
-      <div class="hint">共 {{ metas.length }} 章</div>
+      <div class="hint">{{ t('toc.totalChapters', { count: metas.length }) }}</div>
     </section>
 
     <main class="toc-body">
@@ -20,22 +20,22 @@
         <li
           v-for="m in filtered"
           :key="m.id"
-          :class="{ active: m.id-1 === highlightIndex }"
-          @click="openChapter(m.id-1)"
-        >
-          <span class="num">第 {{ m.id }} 章</span>
+        :class="{ active: m.id-1 === highlightIndex }"
+        @click="openChapter(m.id-1)"
+      >
+          <span class="num">{{ t('toc.chapterLabel', { id: m.id }) }}</span>
           <span class="t">{{ m.title }}</span>
         </li>
       </ul>
-      <div v-if="!loading && !filtered.length" class="empty">没有匹配的章节</div>
+      <div v-if="!loading && !filtered.length" class="empty">{{ t('toc.empty') }}</div>
 
       <div v-if="loading" class="skeleton">
         <div class="sk-line" v-for="i in 12" :key="i"></div>
       </div>
 
       <div v-if="error" class="error">
-        加载失败：{{ error }}
-        <button class="btn" @click="load">重试</button>
+        {{ t('toc.loadFailed') }}: {{ error }}
+        <button class="btn" @click="load">{{ t('common.retry') }}</button>
       </div>
     </main>
   </div>
@@ -45,10 +45,12 @@
 import { defineComponent, ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { listChaptersMeta, type ChapterMeta, getChapterCount } from '../services/chapters'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'TOCView',
   setup() {
+    const { t } = useI18n()
     const route = useRoute()
     const router = useRouter()
     const id = String(route.params.id ?? 'unknown')
@@ -65,10 +67,10 @@ export default defineComponent({
       try {
         // 若你未来后端能一次返回总数与目录，就不用单独 getChapterCount 了
         const total = await getChapterCount(id)
-        if (total <= 0) throw new Error('章节数为 0')
+        if (total <= 0) throw new Error(t('toc.chapterCountZero'))
         metas.value = await listChaptersMeta(id)
       } catch (e:any) {
-        error.value = e?.message || '未知错误'
+        error.value = e?.message || t('toc.unknownError')
       } finally {
         loading.value = false
       }
@@ -95,7 +97,7 @@ export default defineComponent({
     onMounted(load)
 
     const vars = { '--bg': '#ffffff', '--text': '#1a1c1f', '--muted': '#6b7280' }
-    return { id, metas, loading, error, q, filtered, openChapter, goBack, highlightIndex, vars, load }
+    return { id, metas, loading, error, q, filtered, openChapter, goBack, highlightIndex, vars, load, t }
   }
 })
 </script>

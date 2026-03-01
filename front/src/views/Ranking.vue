@@ -1,23 +1,23 @@
 <template>
   <div class="ranking">
     <header>
-      <h1>排行榜</h1>
+      <h1>{{ t('ranking.title') }}</h1>
       <select v-model="range" @change="load">
-        <option value="week">近 7 天</option>
-        <option value="all">全部</option>
+        <option value="week">{{ t('ranking.week') }}</option>
+        <option value="all">{{ t('ranking.all') }}</option>
       </select>
     </header>
 
-    <p v-if="loading">加载中...</p>
+    <p v-if="loading">{{ t('common.loading') }}</p>
     <p v-else-if="error" class="error">{{ error }}</p>
 
     <ol v-else class="list">
       <li v-for="book in list" :key="book.id">
         <div>
           <RouterLink :to="`/reader/${book.id}`">{{ book.title }}</RouterLink>
-          <span> · {{ book.author }} · {{ book.category || '未分类' }}</span>
+          <span> · {{ book.author }} · {{ book.category || t('common.uncategorized') }}</span>
         </div>
-        <small>score={{ book.score || 0 }} 收藏={{ book.favoriteCount || 0 }} 浏览={{ book.viewCount || 0 }}</small>
+        <small>score={{ book.score || 0 }} {{ t('ranking.favorites') }}={{ book.favoriteCount || 0 }} {{ t('ranking.views') }}={{ book.viewCount || 0 }}</small>
       </li>
     </ol>
   </div>
@@ -28,11 +28,13 @@ import { defineComponent, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { BookListItem } from '../services/books'
 import { getRanking } from '../services/ranking'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'RankingView',
   components: { RouterLink },
   setup() {
+    const { t } = useI18n()
     const range = ref<'week' | 'all'>('week')
     const list = ref<BookListItem[]>([])
     const loading = ref(false)
@@ -45,14 +47,14 @@ export default defineComponent({
         const data = await getRanking(range.value, 1, 20)
         list.value = data.list
       } catch (err) {
-        error.value = err instanceof Error ? err.message : '加载失败'
+        error.value = err instanceof Error ? err.message : t('ranking.loadFailed')
       } finally {
         loading.value = false
       }
     }
 
     onMounted(load)
-    return { range, list, loading, error, load }
+    return { range, list, loading, error, load, t }
   }
 })
 </script>

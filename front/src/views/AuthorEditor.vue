@@ -1,59 +1,128 @@
 <template>
   <div class="author-editor">
     <header>
-      <h1>{{ isEdit ? '编辑作品' : '发布作品' }}</h1>
-      <RouterLink to="/profile">返回个人中心</RouterLink>
+      <h1>{{ isEdit ? t('author.editTitle') : t('author.createTitle') }}</h1>
+      <RouterLink to="/profile">{{ t('author.backToProfile') }}</RouterLink>
     </header>
 
     <form class="panel" @submit.prevent="submit">
-      <label>书名</label>
+      <label>{{ t('author.title') }}</label>
       <input v-model="form.title" required />
 
-      <label>作者名</label>
+      <label>{{ t('author.authorName') }}</label>
       <input v-model="form.author" />
 
-      <label>封面 URL</label>
+      <label>{{ t('author.coverUrl') }}</label>
       <input v-model="form.coverUrl" />
 
-      <label>分类（名称）</label>
+      <label>{{ t('author.category') }}</label>
       <input v-model="form.category" />
 
-      <label>连载状态</label>
+      <label>{{ t('author.status') }}</label>
       <select v-model="form.status">
-        <option value="SERIALIZING">连载中</option>
-        <option value="FINISHED">完结</option>
+        <option value="SERIALIZING">{{ t('author.serializing') }}</option>
+        <option value="FINISHED">{{ t('author.finished') }}</option>
       </select>
 
-      <label>字数</label>
+      <label>{{ t('author.wordCount') }}</label>
       <input v-model.number="form.wordCount" type="number" min="0" />
 
-      <label>简介</label>
+      <label>{{ t('author.intro') }}</label>
       <textarea v-model="form.intro" rows="5"></textarea>
 
       <div class="actions">
-        <button type="submit" :disabled="saving">{{ isEdit ? '保存修改' : '提交审核' }}</button>
-        <button v-if="isEdit" type="button" class="danger" @click="removeBook">删除作品</button>
+        <button type="submit" :disabled="saving">{{ isEdit ? t('author.saveEdit') : t('author.submitReview') }}</button>
+        <button v-if="isEdit" type="button" class="danger" @click="removeBook">{{ t('author.deleteBook') }}</button>
       </div>
       <p v-if="message">{{ message }}</p>
     </form>
+
+    <section class="panel upload-panel" v-if="isEdit">
+      <h2>{{ t('author.uploadTitle') }}</h2>
+
+      <div class="mode-tabs">
+        <button
+          type="button"
+          :class="{ active: uploadMode === 'chapter' }"
+          @click="uploadMode = 'chapter'"
+        >
+          {{ t('author.uploadModeChapter') }}
+        </button>
+        <button
+          type="button"
+          :class="{ active: uploadMode === 'full' }"
+          @click="uploadMode = 'full'"
+        >
+          {{ t('author.uploadModeFull') }}
+        </button>
+      </div>
+
+      <div class="format-hint" v-if="uploadMode === 'full'">
+        <strong>{{ t('author.fullFormatTitle') }}</strong>
+        <ul>
+          <li>{{ t('author.fullFormatHint1') }}</li>
+          <li>{{ t('author.fullFormatHint2') }}</li>
+          <li>{{ t('author.fullFormatHint3') }}</li>
+          <li>{{ t('author.fullFormatHint4') }}</li>
+        </ul>
+      </div>
+
+      <label>{{ t('author.chooseFile') }}</label>
+      <input type="file" accept=".txt,text/plain" @change="onFileChange" />
+
+      <template v-if="uploadMode === 'chapter'">
+        <label>{{ t('author.chapterIndex') }}</label>
+        <input v-model="chapterIndexInput" type="number" min="0" />
+
+        <label>{{ t('author.chapterTitle') }}</label>
+        <input v-model="chapterTitleInput" />
+      </template>
+
+      <label v-else class="checkbox-row">
+        <input type="checkbox" v-model="replaceWholeBook" />
+        {{ t('author.replaceWhole') }}
+      </label>
+
+      <button type="button" class="upload-btn" :disabled="uploading" @click="uploadTxt">
+        {{ uploading ? t('author.uploading') : t('author.uploadButton') }}
+      </button>
+      <p v-if="uploadMessage">{{ uploadMessage }}</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onMounted, ref } from 'vue'
+import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { createBook, deleteBook, getBook, updateBook } from '../services/books'
+import {
+  createBook,
+  deleteBook,
+  getBook,
+  updateBook,
+  uploadBookChapterTxt,
+  uploadWholeBookTxt
+} from '../services/books'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'AuthorEditorView',
   components: { RouterLink },
   setup() {
+    const { t } = useI18n()
     const route = useRoute()
     const router = useRouter()
-    const id = Number(route.params.id)
-    const isEdit = computed(() => Number.isFinite(id))
+    const id = computed(() => Number(route.params.id))
+    const isEdit = computed(() => Number.isFinite(id.value))
     const saving = ref(false)
     const message = ref('')
+
+    const uploading = ref(false)
+    const uploadMessage = ref('')
+    const uploadMode = ref<'chapter' | 'full'>('chapter')
+    const selectedFile = ref<File | null>(null)
+    const chapterIndexInput = ref('')
+    const chapterTitleInput = ref('')
+    const replaceWholeBook = ref(true)
 
     const form = ref({
       title: '',
@@ -67,7 +136,7 @@ export default defineComponent({
 
     const load = async () => {
       if (!isEdit.value) return
-      const book = await getBook(id)
+      const book = await getBook(id.value)
       form.value.title = book.title
       form.value.author = book.author
       form.value.coverUrl = book.coverUrl || ''
@@ -82,15 +151,15 @@ export default defineComponent({
       message.value = ''
       try {
         if (isEdit.value) {
-          await updateBook(id, form.value)
-          message.value = '保存成功，作品状态已重置为待审（作者修改后）。'
+          await updateBook(id.value, form.value)
+          message.value = t('author.saveSuccess')
         } else {
-          await createBook(form.value)
-          message.value = '创建成功，等待管理员审核。'
-          await router.push('/profile')
+          const created = await createBook(form.value)
+          message.value = t('author.createSuccess')
+          await router.push(`/author/edit/${created.id}`)
         }
       } catch (error) {
-        message.value = error instanceof Error ? error.message : '提交失败'
+        message.value = error instanceof Error ? error.message : t('author.submitFailed')
       } finally {
         saving.value = false
       }
@@ -101,26 +170,173 @@ export default defineComponent({
       saving.value = true
       message.value = ''
       try {
-        await deleteBook(id)
+        await deleteBook(id.value)
         await router.push('/profile')
       } catch (error) {
-        message.value = error instanceof Error ? error.message : '删除失败'
+        message.value = error instanceof Error ? error.message : t('author.deleteFailed')
       } finally {
         saving.value = false
       }
     }
 
+    const onFileChange = (event: Event) => {
+      const target = event.target as HTMLInputElement
+      selectedFile.value = target.files?.[0] || null
+    }
+
+    const uploadTxt = async () => {
+      if (!isEdit.value) return
+      if (!selectedFile.value) {
+        uploadMessage.value = t('author.selectTxtFirst')
+        return
+      }
+
+      uploading.value = true
+      uploadMessage.value = ''
+      try {
+        if (uploadMode.value === 'chapter') {
+          const chapterIndex = chapterIndexInput.value.trim() === ''
+            ? undefined
+            : Number(chapterIndexInput.value)
+
+          const result = await uploadBookChapterTxt(id.value, selectedFile.value, {
+            chapterIndex: Number.isFinite(chapterIndex) ? chapterIndex : undefined,
+            chapterTitle: chapterTitleInput.value.trim() || undefined
+          })
+
+          uploadMessage.value = t('author.uploadCreatedChapter', {
+            index: result.chapterIndex + 1,
+            title: result.title
+          })
+        } else {
+          const result = await uploadWholeBookTxt(id.value, selectedFile.value, {
+            replace: replaceWholeBook.value
+          })
+          uploadMessage.value = t('author.uploadFullDone', { count: result.chaptersCount })
+        }
+
+        await load()
+      } catch (error) {
+        uploadMessage.value = error instanceof Error ? error.message : t('author.uploadFailed')
+      } finally {
+        uploading.value = false
+      }
+    }
+
     onMounted(load)
-    return { isEdit, form, saving, message, submit, removeBook }
+    watch(id, () => {
+      if (isEdit.value) load()
+    })
+    return {
+      isEdit,
+      form,
+      saving,
+      message,
+      submit,
+      removeBook,
+      t,
+      uploading,
+      uploadMode,
+      chapterIndexInput,
+      chapterTitleInput,
+      replaceWholeBook,
+      uploadMessage,
+      onFileChange,
+      uploadTxt
+    }
   }
 })
 </script>
 
 <style scoped>
-.author-editor { max-width: 860px; margin: 0 auto; padding: 20px; display: grid; gap: 14px; }
-.panel { border: 1px solid #ececec; border-radius: 12px; background: #fff; padding: 16px; display: grid; gap: 8px; }
-input, textarea, select { padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; }
-.actions { display: flex; gap: 10px; margin-top: 8px; }
-button { padding: 8px 12px; border: none; border-radius: 8px; background: #1f3bff; color: #fff; cursor: pointer; }
-button.danger { background: #b00020; }
+.author-editor {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.panel {
+  border: 1px solid #ececec;
+  border-radius: 12px;
+  background: #fff;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+
+input,
+textarea,
+select {
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #1f3bff;
+  color: #fff;
+  cursor: pointer;
+}
+
+button.danger {
+  background: #b00020;
+}
+
+.upload-panel h2 {
+  margin: 0;
+}
+
+.mode-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.mode-tabs button {
+  background: #ebefff;
+  color: #1d2f7f;
+}
+
+.mode-tabs button.active {
+  background: #1f3bff;
+  color: #fff;
+}
+
+.format-hint {
+  border: 1px solid #d9e2ff;
+  background: #f5f8ff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #20305f;
+}
+
+.format-hint ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkbox-row input {
+  width: 16px;
+  height: 16px;
+}
+
+.upload-btn {
+  width: fit-content;
+}
 </style>

@@ -3,32 +3,32 @@
     <header class="topbar">
       <h1>NovelSite</h1>
       <nav>
-        <RouterLink to="/books">书库</RouterLink>
-        <RouterLink to="/ranking">排行榜</RouterLink>
-        <RouterLink to="/profile">个人中心</RouterLink>
-        <RouterLink v-if="isAuthor()" to="/author/new">发布作品</RouterLink>
-        <RouterLink v-if="isAdmin()" to="/admin">管理后台</RouterLink>
-        <RouterLink v-if="!user" to="/login">登录</RouterLink>
+        <RouterLink to="/books">{{ t('home.library') }}</RouterLink>
+        <RouterLink to="/ranking">{{ t('home.ranking') }}</RouterLink>
+        <RouterLink to="/profile">{{ t('home.profile') }}</RouterLink>
+        <RouterLink v-if="isAuthor()" to="/author/new">{{ t('home.publish') }}</RouterLink>
+        <RouterLink v-if="isAdmin()" to="/admin">{{ t('home.admin') }}</RouterLink>
+        <RouterLink v-if="!user" to="/login">{{ t('home.login') }}</RouterLink>
       </nav>
     </header>
 
     <section class="hero">
-      <h2>最新上架</h2>
-      <p>仅展示已审核通过作品</p>
+      <h2>{{ t('home.latest') }}</h2>
+      <p>{{ t('home.latestHint') }}</p>
     </section>
 
     <section class="grid">
-      <div v-if="loading" class="hint">加载中...</div>
+      <div v-if="loading" class="hint">{{ t('common.loading') }}</div>
       <div v-else-if="error" class="hint error">{{ error }}</div>
       <article v-else v-for="book in list" :key="book.id" class="card">
         <img :src="book.coverUrl || placeholder" class="cover" alt="" />
         <div class="content">
           <h3>{{ book.title }}</h3>
-          <div class="meta">{{ book.author }} · {{ book.category || '未分类' }}</div>
-          <p>{{ book.intro || '暂无简介' }}</p>
+          <div class="meta">{{ book.author }} · {{ book.category || t('common.uncategorized') }}</div>
+          <p>{{ book.intro || t('common.noIntro') }}</p>
           <div class="actions">
-            <RouterLink :to="`/reader/${book.id}`">开始阅读</RouterLink>
-            <RouterLink :to="`/categories/${book.categoryId}`" v-if="book.categoryId">同分类</RouterLink>
+            <RouterLink :to="`/reader/${book.id}`">{{ t('home.startReading') }}</RouterLink>
+            <RouterLink :to="`/categories/${book.categoryId}`" v-if="book.categoryId">{{ t('home.sameCategory') }}</RouterLink>
           </div>
         </div>
       </article>
@@ -42,11 +42,13 @@ import { RouterLink } from 'vue-router'
 import { latestBooks } from '../services/books'
 import type { BookListItem } from '../services/books'
 import { getUser, isAdmin, isAuthor } from '../services/auth'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'HomeView',
   components: { RouterLink },
   setup() {
+    const { t } = useI18n()
     const list = ref<BookListItem[]>([])
     const loading = ref(false)
     const error = ref('')
@@ -60,7 +62,7 @@ export default defineComponent({
         const data = await latestBooks(12)
         list.value = data.list
       } catch (err) {
-        error.value = err instanceof Error ? err.message : '加载失败'
+        error.value = err instanceof Error ? err.message : t('home.loadFailed')
       } finally {
         loading.value = false
       }
@@ -74,6 +76,7 @@ export default defineComponent({
       error,
       user,
       placeholder,
+      t,
       isAuthor,
       isAdmin
     }

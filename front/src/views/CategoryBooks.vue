@@ -1,12 +1,12 @@
 <template>
   <div class="category-books">
     <header>
-      <h1>分类作品</h1>
-      <RouterLink to="/books">返回书库</RouterLink>
+      <h1>{{ t('category.title') }}</h1>
+      <RouterLink to="/books">{{ t('category.backToLibrary') }}</RouterLink>
     </header>
 
-    <p>分类 ID：{{ id }}</p>
-    <p v-if="loading">加载中...</p>
+    <p>{{ t('category.idLabel') }}: {{ id }}</p>
+    <p v-if="loading">{{ t('common.loading') }}</p>
     <p v-else-if="error" class="error">{{ error }}</p>
 
     <ul v-else-if="list.length" class="list">
@@ -15,7 +15,7 @@
         <span> · {{ book.author }}</span>
       </li>
     </ul>
-    <p v-else>该分类暂无作品</p>
+    <p v-else>{{ t('category.noBooks') }}</p>
   </div>
 </template>
 
@@ -24,11 +24,13 @@ import { defineComponent, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { searchBooks } from '../services/books'
 import type { BookListItem } from '../services/books'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'CategoryBooksView',
   components: { RouterLink },
   setup() {
+    const { t } = useI18n()
     const route = useRoute()
     const id = Number(route.params.id)
     const list = ref<BookListItem[]>([])
@@ -42,14 +44,14 @@ export default defineComponent({
         const data = await searchBooks({ categoryId: id, page: 1, pageSize: 20 })
         list.value = data.list
       } catch (err) {
-        error.value = err instanceof Error ? err.message : '加载失败'
+        error.value = err instanceof Error ? err.message : t('category.loadFailed')
       } finally {
         loading.value = false
       }
     }
 
     onMounted(load)
-    return { id, list, loading, error }
+    return { id, list, loading, error, t }
   }
 })
 </script>

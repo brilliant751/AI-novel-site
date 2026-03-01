@@ -1,25 +1,25 @@
 <template>
   <div class="login-root">
     <form class="card" @submit.prevent="onSubmit">
-      <h2>注册</h2>
-      <label>邮箱</label>
+      <h2>{{ t('register.title') }}</h2>
+      <label>{{ t('register.email') }}</label>
       <input v-model="email" type="email" required placeholder="you@example.com" />
 
-      <label>密码</label>
-      <input v-model="password" type="password" required minlength="6" placeholder="至少 6 位" />
+      <label>{{ t('register.password') }}</label>
+      <input v-model="password" type="password" required minlength="6" :placeholder="t('register.passwordHint')" />
 
-      <label>角色</label>
+      <label>{{ t('register.role') }}</label>
       <select v-model="role">
-        <option value="READER">读者</option>
-        <option value="AUTHOR">作者</option>
+        <option value="READER">{{ t('register.reader') }}</option>
+        <option value="AUTHOR">{{ t('register.author') }}</option>
       </select>
 
-      <button class="btn" type="submit" :disabled="loading">注册并登录</button>
+      <button class="btn" type="submit" :disabled="loading">{{ t('register.submit') }}</button>
       <p class="muted">
-        已有账号？
-        <RouterLink to="/login">去登录</RouterLink>
+        {{ t('register.hasAccount') }}
+        <RouterLink to="/login">{{ t('register.goLogin') }}</RouterLink>
       </p>
-      <p v-if="error" class="error">失败：{{ error }}</p>
+      <p v-if="error" class="error">{{ t('common.failed') }}: {{ error }}</p>
     </form>
   </div>
 </template>
@@ -29,11 +29,13 @@ import { defineComponent, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { register, saveAuth } from '../services/auth'
 import type { UserRole } from '../services/auth'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'RegisterView',
   components: { RouterLink },
   setup() {
+    const { t } = useI18n()
     const router = useRouter()
     const email = ref('')
     const password = ref('')
@@ -49,13 +51,13 @@ export default defineComponent({
         saveAuth(token, user)
         await router.push('/')
       } catch (err) {
-        error.value = err instanceof Error ? err.message : '注册失败'
+        error.value = err instanceof Error ? err.message : t('register.failed')
       } finally {
         loading.value = false
       }
     }
 
-    return { email, password, role, loading, error, onSubmit }
+    return { email, password, role, loading, error, onSubmit, t }
   }
 })
 </script>

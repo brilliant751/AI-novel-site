@@ -1,40 +1,40 @@
 <template>
   <div class="profile">
     <header>
-      <h1>个人中心</h1>
+      <h1>{{ t('profile.title') }}</h1>
       <p v-if="me">{{ me.email }} · {{ me.role }}</p>
     </header>
 
     <section class="panel">
-      <h2>个人资料</h2>
+      <h2>{{ t('profile.profileInfo') }}</h2>
       <form @submit.prevent="saveProfile" class="form">
-        <input v-model="nickname" placeholder="昵称" />
-        <input v-model="avatarUrl" placeholder="头像 URL" />
-        <textarea v-model="bio" rows="3" placeholder="个人简介" />
-        <button type="submit" :disabled="saving">保存资料</button>
+        <input v-model="nickname" :placeholder="t('profile.nickname')" />
+        <input v-model="avatarUrl" :placeholder="t('profile.avatar')" />
+        <textarea v-model="bio" rows="3" :placeholder="t('profile.bio')" />
+        <button type="submit" :disabled="saving">{{ t('profile.saveProfile') }}</button>
       </form>
       <p v-if="message" class="message">{{ message }}</p>
     </section>
 
     <section class="panel" v-if="me && (me.role === 'AUTHOR' || me.role === 'ADMIN')">
-      <h2>我的发布</h2>
+      <h2>{{ t('profile.myPublished') }}</h2>
       <ul v-if="published.length">
         <li v-for="book in published" :key="book.id">
           <div>{{ book.title }} · {{ book.reviewStatus }}</div>
-          <RouterLink :to="`/author/edit/${book.id}`">编辑</RouterLink>
+          <RouterLink :to="`/author/edit/${book.id}`">{{ t('common.edit') }}</RouterLink>
         </li>
       </ul>
-      <p v-else>暂无发布作品</p>
+      <p v-else>{{ t('profile.noPublished') }}</p>
     </section>
 
     <section class="panel">
-      <h2>我的收藏</h2>
+      <h2>{{ t('profile.myFavorites') }}</h2>
       <ul v-if="favorites.length">
         <li v-for="book in favorites" :key="book.id">
           <RouterLink :to="`/reader/${book.id}`">{{ book.title }}</RouterLink>
         </li>
       </ul>
-      <p v-else>暂无收藏</p>
+      <p v-else>{{ t('profile.noFavorites') }}</p>
     </section>
   </div>
 </template>
@@ -46,11 +46,13 @@ import { clearAuth } from '../services/auth'
 import { getMe, getMyFavorites, getMyPublished, updateProfile } from '../services/users'
 import type { BookListItem } from '../services/books'
 import type { FavoriteBook } from '../services/favorites'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'ProfileView',
   components: { RouterLink },
   setup() {
+    const { t } = useI18n()
     const me = ref<Awaited<ReturnType<typeof getMe>> | null>(null)
     const published = ref<BookListItem[]>([])
     const favorites = ref<FavoriteBook[]>([])
@@ -84,10 +86,10 @@ export default defineComponent({
           avatarUrl: avatarUrl.value,
           bio: bio.value
         })
-        message.value = '已保存'
+        message.value = t('profile.saved')
         await load()
       } catch (error) {
-        message.value = error instanceof Error ? error.message : '保存失败'
+        message.value = error instanceof Error ? error.message : t('profile.saveFailed')
       } finally {
         saving.value = false
       }
@@ -104,6 +106,7 @@ export default defineComponent({
       bio,
       saving,
       message,
+      t,
       saveProfile
     }
   }

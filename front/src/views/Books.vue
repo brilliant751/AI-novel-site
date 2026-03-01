@@ -1,34 +1,34 @@
 <template>
   <div class="books-root">
     <header class="bar">
-      <input v-model="keyword" @keyup.enter="reload" class="search" placeholder="搜索书名/作者" />
-      <input v-model="author" @keyup.enter="reload" class="search small" placeholder="作者" />
-      <input v-model.number="categoryId" @keyup.enter="reload" class="search small" type="number" min="1" placeholder="分类ID" />
-      <button class="btn" @click="reload">搜索</button>
-      <RouterLink class="btn" to="/ranking">排行榜</RouterLink>
+      <input v-model="keyword" @keyup.enter="reload" class="search" :placeholder="t('books.placeholderKeyword')" />
+      <input v-model="author" @keyup.enter="reload" class="search small" :placeholder="t('books.placeholderAuthor')" />
+      <input v-model.number="categoryId" @keyup.enter="reload" class="search small" type="number" min="1" :placeholder="t('books.placeholderCategoryId')" />
+      <button class="btn" @click="reload">{{ t('common.search') }}</button>
+      <RouterLink class="btn" to="/ranking">{{ t('books.ranking') }}</RouterLink>
     </header>
 
     <main class="grid">
-      <div v-if="loading" class="hint">加载中...</div>
-      <div v-else-if="error" class="hint error">加载失败：{{ error }}</div>
-      <div v-else-if="list.length===0" class="hint">没有找到相关书籍</div>
+      <div v-if="loading" class="hint">{{ t('common.loading') }}</div>
+      <div v-else-if="error" class="hint error">{{ t('books.loadFailed') }} {{ error }}</div>
+      <div v-else-if="list.length===0" class="hint">{{ t('books.empty') }}</div>
 
       <article v-for="b in list" :key="b.id" class="card" @click="openDetail(b.id)">
         <img :src="b.coverUrl || placeholder" alt="" class="cover" />
         <div class="info">
           <h3 class="title">{{ b.title }}</h3>
-          <div class="meta">{{ b.author }} · {{ b.category || '未分类' }} · {{ humanStatus(b.status) }}</div>
-          <p class="intro">{{ b.intro || '暂无简介' }}</p>
+          <div class="meta">{{ b.author }} · {{ b.category || t('common.uncategorized') }} · {{ humanStatus(b.status) }}</div>
+          <p class="intro">{{ b.intro || t('common.noIntro') }}</p>
           <div class="stats">
-            <small>浏览 {{ b.viewCount || 0 }}</small>
-            <small>收藏 {{ b.favoriteCount || 0 }}</small>
-            <small>评分 {{ b.score || 0 }}</small>
+            <small>{{ t('books.views') }} {{ b.viewCount || 0 }}</small>
+            <small>{{ t('books.favorites') }} {{ b.favoriteCount || 0 }}</small>
+            <small>{{ t('books.score') }} {{ b.score || 0 }}</small>
           </div>
           <div class="actions">
             <button class="btn small" @click.stop="toggleFav(b.id)">
-              {{ isFav(b.id) ? '取消收藏' : '收藏' }}
+              {{ isFav(b.id) ? t('books.removeFavorite') : t('books.addFavorite') }}
             </button>
-            <RouterLink class="btn small ghost" :to="`/categories/${b.categoryId}`" v-if="b.categoryId">同分类</RouterLink>
+            <RouterLink class="btn small ghost" :to="`/categories/${b.categoryId}`" v-if="b.categoryId">{{ t('home.sameCategory') }}</RouterLink>
           </div>
         </div>
       </article>
@@ -42,11 +42,13 @@ import { RouterLink, useRouter } from 'vue-router'
 import { searchBooks, type BookListItem } from '../services/books'
 import { addFavorite, listFavorites, removeFavorite } from '../services/favorites'
 import { getToken } from '../services/auth'
+import { useI18n } from '../i18n'
 
 export default defineComponent({
   name: 'BooksView',
   components: { RouterLink },
   setup() {
+    const { t } = useI18n()
     const router = useRouter()
     const keyword = ref('')
     const author = ref('')
@@ -57,7 +59,7 @@ export default defineComponent({
     const placeholder = 'https://picsum.photos/seed/novel/300/420'
     const favorites = ref<Set<number>>(new Set())
 
-    const humanStatus = (s: string) => (s === 'FINISHED' ? '完结' : '连载中')
+    const humanStatus = (s: string) => (s === 'FINISHED' ? t('book.status.finished') : t('book.status.serializing'))
 
     const reload = async () => {
       loading.value = true
@@ -72,7 +74,7 @@ export default defineComponent({
         })
         list.value = data
       } catch (e) {
-        error.value = e instanceof Error ? e.message : 'unknown error'
+        error.value = e instanceof Error ? e.message : t('books.unknownError')
       } finally {
         loading.value = false
       }
@@ -92,7 +94,7 @@ export default defineComponent({
 
     const toggleFav = async (id: number) => {
       if (!getToken()) {
-        error.value = '请先登录后再收藏'
+        error.value = t('books.loginToFavorite')
         return
       }
       try {
@@ -105,7 +107,7 @@ export default defineComponent({
         }
         favorites.value = new Set(favorites.value)
       } catch (e) {
-        error.value = e instanceof Error ? e.message : 'unknown error'
+        error.value = e instanceof Error ? e.message : t('books.unknownError')
       }
     }
 
@@ -126,6 +128,7 @@ export default defineComponent({
       loading,
       error,
       placeholder,
+      t,
       humanStatus,
       reload,
       openDetail,

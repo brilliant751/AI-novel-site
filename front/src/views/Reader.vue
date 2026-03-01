@@ -1,60 +1,60 @@
 <template>
     <div class="reader-root" :class="themeClass" :style="themeVars">
         <header class="reader-head">
-            <button @click="goBack" class="btn outline">← 返回</button>
+            <button @click="goBack" class="btn outline">{{ t('reader.back') }}</button>
 
             <div class="meta">
-                <div class="title">阅读器 — {{ bookTitle }}</div>
+                <div class="title">{{ t('reader.title', { bookTitle }) }}</div>
                 <div class="sub">
-                    书籍 ID: {{ id }}
-                    · 章节：{{ currentChapter + 1 }}/{{ totalChapters }}
-                    · 进度估计：{{ overallProgress.toFixed(0) }}%
+                    {{ t('reader.bookId') }}: {{ id }}
+                    · {{ t('reader.chapterProgress', { current: currentChapter + 1, total: totalChapters }) }}
+                    · {{ t('reader.estimatedProgress', { percent: overallProgress.toFixed(0) }) }}
                 </div>
             </div>
 
             <div class="chapter-controls">
-                <button class="btn" :disabled="!hasPrev || loading" @click="prevChapter">上一章</button>
+                <button class="btn" :disabled="!hasPrev || loading" @click="prevChapter">{{ t('reader.prev') }}</button>
                 <select v-model.number="selectChapter" @change="goChapter(selectChapter)" class="select"
                     :disabled="loading">
-                    <option v-for="i in totalChapters" :key="i" :value="i - 1">第 {{ i }} 章</option>
+                    <option v-for="i in totalChapters" :key="i" :value="i - 1">{{ t('reader.chapterOption', { id: i }) }}</option>
                 </select>
-                <button class="btn" :disabled="!hasNext || loading" @click="nextChapter">下一章</button>
-                <button class="btn" @click="openTOC">目录</button>
+                <button class="btn" :disabled="!hasNext || loading" @click="nextChapter">{{ t('reader.next') }}</button>
+                <button class="btn" @click="openTOC">{{ t('reader.toc') }}</button>
             </div>
         </header>
 
         <!-- 阅读设置 -->
         <section class="controls">
             <div class="control">
-                <label>字号：<strong>{{ fontSize }}px</strong></label>
+                <label>{{ t('reader.fontSize') }}: <strong>{{ fontSize }}px</strong></label>
                 <input type="range" min="14" max="28" step="1" v-model.number="fontSize" @input="persist" />
             </div>
 
             <div class="control">
-                <label>行距：<strong>{{ lineHeight.toFixed(2) }}</strong></label>
+                <label>{{ t('reader.lineHeight') }}: <strong>{{ lineHeight.toFixed(2) }}</strong></label>
                 <input type="range" min="1.2" max="2.2" step="0.05" v-model.number="lineHeight" @input="persist" />
             </div>
 
             <div class="control">
-                <label>主题：</label>
+                <label>{{ t('reader.theme') }}:</label>
                 <div class="seg">
-                    <button class="seg-btn" :class="{ active: theme === 'light' }" @click="setTheme('light')">亮</button>
+                    <button class="seg-btn" :class="{ active: theme === 'light' }" @click="setTheme('light')">{{ t('reader.light') }}</button>
                     <button class="seg-btn" :class="{ active: theme === 'sepia' }"
-                        @click="setTheme('sepia')">仿纸</button>
-                    <button class="seg-btn" :class="{ active: theme === 'dark' }" @click="setTheme('dark')">暗</button>
+                        @click="setTheme('sepia')">{{ t('reader.sepia') }}</button>
+                    <button class="seg-btn" :class="{ active: theme === 'dark' }" @click="setTheme('dark')">{{ t('reader.dark') }}</button>
                 </div>
             </div>
 
             <div class="control auto">
                 <div class="auto-row">
                     <button class="btn primary" @click="toggleAuto" :disabled="loading">
-                        {{ isAuto ? '暂停自动翻页' : '开始自动翻页' }}
+                        {{ isAuto ? t('reader.pauseAuto') : t('reader.startAuto') }}
                     </button>
-                    <label class="speed">速度：<strong>{{ autoSpeed }} px/s</strong></label>
+                    <label class="speed">{{ t('reader.speed') }}: <strong>{{ autoSpeed }} px/s</strong></label>
                     <input type="range" min="60" max="420" step="10" v-model.number="autoSpeed"
                         @input="persistAutoSpeed" />
                 </div>
-                <small class="hint">到达章节底部会自动暂停（如需自动续章可告诉我加个开关）。</small>
+                <small class="hint">{{ t('reader.autoHint') }}</small>
             </div>
         </section>
 
@@ -68,13 +68,13 @@
 
             <!-- 错误状态 -->
             <div v-else-if="error" class="error">
-                <p>加载失败：{{ error }}</p>
-                <button class="btn primary" @click="reload">重试</button>
+                <p>{{ t('reader.loadFailed') }} {{ error }}</p>
+                <button class="btn primary" @click="reload">{{ t('reader.retry') }}</button>
             </div>
 
             <!-- 正常内容 -->
             <article v-else class="chapter">
-                <h2>第 {{ currentChapter + 1 }} 章 · {{ chapterData?.title }}</h2>
+                <h2>{{ t('reader.chapterTitle', { id: currentChapter + 1, title: chapterData?.title || '' }) }}</h2>
                 <p v-for="(p, i) in (chapterData?.paragraphs || [])" :key="i">
                     {{ p }}
                 </p>
@@ -89,18 +89,20 @@ import { useRoute, useRouter } from 'vue-router'
 import { getChapter, getChapterCount, type ChapterData } from '../services/chapters'
 import { getProgress, saveProgress } from '../services/progress'
 import { getUser } from '../services/auth'
+import { useI18n } from '../i18n'
 
 type Theme = 'light' | 'dark' | 'sepia'
 
 export default defineComponent({
     name: 'ReaderView',
     setup() {
+        const { t } = useI18n()
         const route = useRoute()
         const router = useRouter()
         const id = String(route.params.id ?? 'unknown')
         const qp = route.query.progress
         const startProgress = Number(Array.isArray(qp) ? qp[0] : qp) || 0
-        const bookTitle = `示例书 ${id}`
+        const bookTitle = computed(() => t('reader.demoBook', { id }))
 
         // 基础状态
         const totalChapters = ref<number>(1)              // 来自“后端”
@@ -237,7 +239,7 @@ export default defineComponent({
                 saveChapter()
             } catch (e: any) {
                 if (myToken !== loadToken) return
-                error.value = e?.message || '未知错误'
+                error.value = e?.message || t('reader.unknownError')
                 loading.value = false
             }
         }
@@ -296,11 +298,8 @@ export default defineComponent({
                 : 0
             const payload = JSON.stringify({ chapterIndex: currentChapter.value, scrollRatio: ratio })
             const url = `/api/progress/${encodeURIComponent(clientId)}/books/${bookId}`
-            const sent = navigator.sendBeacon?.(url, new Blob([payload], { type: 'application/json' }))
-            if (!sent) {
-                fetch(url, { method: 'PUT', body: payload, headers: { 'Content-Type': 'application/json' }, keepalive: true })
-                    .catch(() => {})
-            }
+            fetch(url, { method: 'PUT', body: payload, headers: { 'Content-Type': 'application/json' }, keepalive: true })
+                .catch(() => {})
         })
 
 
@@ -311,7 +310,7 @@ export default defineComponent({
                 const cnt = await getChapterCount(id)
                 totalChapters.value = Math.max(1, cnt || 0)
             } catch (e:any) {
-                error.value = e?.message || '获取章节数失败'
+                error.value = e?.message || t('reader.chapterCountFailed')
                 totalChapters.value = 1
             }
             // 计算初始章节：优先URL的progress，其次本地记录
@@ -358,6 +357,7 @@ export default defineComponent({
             // 进度与滚动
             overallProgress, scrollEl, onScroll,
             // 返回
+            t,
             goBack: () => router.back()
         }
     }

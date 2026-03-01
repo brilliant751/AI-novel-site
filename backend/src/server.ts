@@ -10,7 +10,7 @@ import { adminRouter } from './routes/admin'
 
 const app = express()
 app.use(cors({ origin: "http://localhost:5173" }))
-app.use(express.json())
+app.use(express.json({ limit: '10mb' }))
 app.use((req, res, next) => {
   const start = Date.now()
   res.on('finish', () => {
