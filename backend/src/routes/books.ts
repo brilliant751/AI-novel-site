@@ -19,8 +19,9 @@ type ParsedChapter = {
   paragraphs: string[]
 }
 
-const CHAPTER_TITLE_REGEX = /^\s*(第[\s　]*[0-9零一二三四五六七八九十百千万亿两〇]+[\s　]*[章节回卷集部篇][^\n\r]*|chapter[\s　]*\d+[^\n\r]*|chap\.[\s　]*\d+[^\n\r]*)\s*$/i
-const FULL_UPLOAD_FORMAT_HINT = '每章标题单独占一行，例如“第1章 开始”或“Chapter 1 Begin”，正文写在标题下方。'
+// Unified full-book upload format based on works/凡俗仙途*.txt
+const CHAPTER_TITLE_REGEX = /^\s*(第[\s　]*[0-9零一二三四五六七八九十百千万亿两〇]+[\s　]*章(?:[\s　]+[^\n\r]+)?|chapter[\s　]*\d+(?:[\s　]*[:：-][\s　]*[^\n\r]+|[\s　]+[^\n\r]+)?)\s*$/i
+const FULL_UPLOAD_FORMAT_HINT = '请使用 UTF-8 编码的 .txt 文件；每章标题单独占一行，格式统一为“第1章 山边小村”或“Chapter 1: A Village by the Mountain”，正文写在标题下方。'
 
 function normalizeTxt(input: string) {
   return input.replace(/\uFEFF/g, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n')
@@ -78,7 +79,10 @@ function parseWholeBookTxt(txtContent: string): ParsedChapter[] {
     const title = (lines[start] ?? '').trim()
     const body = lines.slice(start + 1, end).join('\n')
     const paragraphs = splitParagraphs(body)
-    chapters.push({ title, paragraphs: paragraphs.length ? paragraphs : [''] })
+    if (!paragraphs.length) {
+      throw new Error(`章节“${title || `#${i + 1}`}”正文为空。${FULL_UPLOAD_FORMAT_HINT}`)
+    }
+    chapters.push({ title, paragraphs })
   }
   return chapters
 }
@@ -105,6 +109,20 @@ async function refreshBookWordCount(bookId: number) {
     data: { wordCount }
   })
   return wordCount
+}
+
+async function markBookPendingAfterContentChange(bookId: number, role: UserRole | undefined) {
+  if (role === UserRole.ADMIN) return
+  await prisma.book.update({
+    where: { id: bookId },
+    data: {
+      reviewStatus: ReviewStatus.PENDING,
+      reviewComment: null,
+      reviewedBy: null,
+      reviewedAt: null,
+      publishedAt: null
+    }
+  })
 }
 
 function toBookListItem(book: any) {
@@ -428,6 +446,7 @@ booksRouter.post('/books/:id/chapters/upload', requireAuth, requireRole(UserRole
   })
 
   const wordCount = await refreshBookWordCount(bookId)
+  await markBookPendingAfterContentChange(bookId, role)
   return res.json({
     bookId,
     chapterIndex,
@@ -485,6 +504,7 @@ booksRouter.post('/books/:id/chapters/upload-full', requireAuth, requireRole(Use
 
   await prisma.chapter.createMany({ data: chapterData })
   const wordCount = await refreshBookWordCount(bookId)
+  await markBookPendingAfterContentChange(bookId, role)
 
   return res.json({
     bookId,

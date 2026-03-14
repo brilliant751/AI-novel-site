@@ -20,10 +20,10 @@ authRouter.post('/auth/register', async (req, res) => {
   if (exists) return res.status(409).json({ error: 'email exists' })
 
   const requestedRole = String(role || 'READER').toUpperCase()
-  const safeRole =
-    requestedRole === UserRole.AUTHOR || requestedRole === UserRole.ADMIN
-      ? (requestedRole as UserRole)
-      : UserRole.READER
+  let safeRole: UserRole
+  if (requestedRole === UserRole.READER) safeRole = UserRole.READER
+  else if (requestedRole === UserRole.AUTHOR) safeRole = UserRole.AUTHOR
+  else return res.status(400).json({ error: 'invalid role' })
 
   const user = await prisma.user.create({
     data: {

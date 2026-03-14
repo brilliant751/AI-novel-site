@@ -114,11 +114,86 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.profile { max-width: 960px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
-.panel { border: 1px solid #ececec; border-radius: 12px; background: #fff; padding: 14px; }
-.form { display: grid; gap: 10px; }
-input, textarea { padding: 8px 10px; border-radius: 8px; border: 1px solid #ddd; }
-button { width: fit-content; padding: 8px 12px; border: none; border-radius: 8px; background: #1f3bff; color: #fff; cursor: pointer; }
-ul { margin: 0; padding-left: 16px; display: grid; gap: 8px; }
-.message { margin: 6px 0 0; color: #0a7a2f; }
+.profile {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+header {
+  border-radius: 18px;
+  border: 1px solid var(--border-primary);
+  background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+  padding: 14px 16px;
+}
+
+header h1 {
+  margin: 0;
+}
+
+header p {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+}
+
+.panel {
+  border: 1px solid var(--border-primary);
+  border-radius: 16px;
+  background: var(--bg-card);
+  padding: 14px;
+}
+
+.panel h2 {
+  margin: 0 0 10px;
+}
+
+.form {
+  display: grid;
+  gap: 10px;
+}
+
+input,
+textarea {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+button {
+  width: fit-content;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--orchid), var(--orchid-dark));
+  color: #fff;
+  cursor: pointer;
+}
+
+ul {
+  margin: 0;
+  padding-left: 0;
+  display: grid;
+  gap: 8px;
+}
+
+li {
+  list-style: none;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  background: var(--bg-secondary);
+}
+
+.message {
+  margin: 10px 0 0;
+  color: #86efac;
+}
 </style>

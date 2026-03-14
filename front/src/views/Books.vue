@@ -5,7 +5,7 @@
       <input v-model="author" @keyup.enter="reload" class="search small" :placeholder="t('books.placeholderAuthor')" />
       <input v-model.number="categoryId" @keyup.enter="reload" class="search small" type="number" min="1" :placeholder="t('books.placeholderCategoryId')" />
       <button class="btn" @click="reload">{{ t('common.search') }}</button>
-      <RouterLink class="btn" to="/ranking">{{ t('books.ranking') }}</RouterLink>
+      <RouterLink class="btn ghost" to="/ranking">{{ t('books.ranking') }}</RouterLink>
     </header>
 
     <main class="grid">
@@ -28,7 +28,7 @@
             <button class="btn small" @click.stop="toggleFav(b.id)">
               {{ isFav(b.id) ? t('books.removeFavorite') : t('books.addFavorite') }}
             </button>
-            <RouterLink class="btn small ghost" :to="`/categories/${b.categoryId}`" v-if="b.categoryId">{{ t('home.sameCategory') }}</RouterLink>
+            <RouterLink class="btn small ghost" :to="`/categories/${b.categoryId}`" v-if="b.categoryId" @click.stop>{{ t('home.sameCategory') }}</RouterLink>
           </div>
         </div>
       </article>
@@ -140,23 +140,149 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.books-root { padding: 16px; max-width: 1100px; margin: 0 auto; }
-.bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-.search { flex: 1; min-width: 180px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 8px; }
-.search.small { flex: 0 1 120px; }
-.btn { padding: 8px 12px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; text-decoration: none; color: inherit; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-.card { display: flex; gap: 12px; padding: 10px; border: 1px solid #f1f5f9; border-radius: 12px; background: #fff; cursor: pointer; transition: transform .1s ease, box-shadow .1s ease; }
-.card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0, 0, .06); }
-.cover { width: 88px; height: 120px; object-fit: cover; border-radius: 8px; background: #f3f4f6; }
-.info { display: flex; flex-direction: column; }
-.title { margin: 0; font-size: 16px; }
-.meta { color: #6b7280; font-size: 12px; margin: 6px 0; }
-.intro { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: #374151; font-size: 14px; margin: 0; }
-.stats { margin-top: 8px; display: flex; gap: 10px; color: #556; }
-.hint { color: #6b7280; padding: 10px; }
-.hint.error { color: #c00; }
-.actions { margin-top: auto; display: flex; gap: 8px; align-items: center; }
-.btn.small { padding: 6px 8px; font-size: 12px; }
-.btn.small.ghost { background: #f5f7ff; }
+.books-root {
+  padding: 20px;
+  max-width: 1140px;
+  margin: 0 auto;
+}
+
+.bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  border-radius: 20px;
+  border: 1px solid var(--border-primary);
+  background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+  box-shadow: var(--shadow-md);
+  padding: 14px;
+}
+
+.search {
+  flex: 1;
+  min-width: 190px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.search.small {
+  flex: 0 1 140px;
+}
+
+.btn {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-primary);
+  background: linear-gradient(135deg, var(--orchid), var(--orchid-dark));
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow);
+}
+
+.btn.ghost {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--border-primary);
+  border-radius: 14px;
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-glow);
+  border-color: var(--border-accent);
+}
+
+.cover {
+  width: 88px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--ink-light);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.meta {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin: 6px 0;
+}
+
+.intro {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 14px;
+  margin: 0;
+}
+
+.stats {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+
+.hint {
+  color: var(--text-secondary);
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+}
+
+.hint.error {
+  color: #fecaca;
+  border-color: #b91c1c;
+}
+
+.actions {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn.small {
+  padding: 6px 8px;
+  font-size: 12px;
+}
 </style>

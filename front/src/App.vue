@@ -37,18 +37,21 @@ const onLocaleChange = (event: Event) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid #d8deef;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 8px 18px rgba(12, 26, 64, 0.08);
+  padding: 8px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  background: rgba(11, 18, 32, 0.88);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(8px);
   font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .lang-switch select {
-  border: 1px solid #d8deef;
+  border: 1px solid var(--border-primary);
   border-radius: 8px;
   padding: 4px 6px;
-  background: #fff;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
 }
 </style>

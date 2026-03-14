@@ -122,8 +122,7 @@ export default defineComponent({
         const lineHeight = ref<number>(Number(localStorage.getItem(storageKey('lineHeight')) || 1.6))
         const theme = ref<Theme>((localStorage.getItem(storageKey('theme')) as Theme) || autoPreferTheme())
         function autoPreferTheme(): Theme {
-            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'
-            return 'light'
+            return 'dark'
         }
         const persist = () => {
             localStorage.setItem(storageKey('fontSize'), String(fontSize.value))
@@ -379,8 +378,9 @@ export default defineComponent({
     align-items: center;
     gap: 12px;
     padding: 12px 18px;
-    border-bottom: 1px solid rgba(100, 100, 120, 0.15);
-    background: var(--panel);
+    border-bottom: 1px solid var(--border-primary);
+    background: rgba(11, 18, 32, 0.88);
+    backdrop-filter: blur(8px);
     position: sticky;
     top: 0;
     z-index: 5;
@@ -401,14 +401,15 @@ export default defineComponent({
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
 }
 
 .select {
     padding: 6px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(120, 120, 140, 0.25);
-    background: transparent;
-    color: var(--text);
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
 }
 
 .controls {
@@ -416,8 +417,8 @@ export default defineComponent({
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 12px;
     padding: 12px 18px;
-    border-bottom: 1px solid rgba(100, 100, 120, 0.12);
-    background: var(--panel);
+    border-bottom: 1px solid var(--border-primary);
+    background: var(--bg-card);
 }
 
 .control {
@@ -434,7 +435,7 @@ export default defineComponent({
 
 .control input[type="range"] {
     width: 100%;
-    accent-color: #1f3bff;
+    accent-color: var(--orchid);
 }
 
 .seg {
@@ -445,15 +446,15 @@ export default defineComponent({
 .seg-btn {
     padding: 6px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(120, 120, 140, 0.25);
-    background: transparent;
-    color: var(--text);
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
     cursor: pointer;
 }
 
 .seg-btn.active {
-    background: rgba(31, 59, 255, 0.12);
-    border-color: rgba(31, 59, 255, 0.3);
+    background: var(--orchid-20);
+    border-color: var(--border-accent);
 }
 
 .control.auto {
@@ -475,6 +476,7 @@ export default defineComponent({
     padding: 22px;
     flex: 1;
     overflow: auto;
+    background: linear-gradient(180deg, rgba(11, 18, 32, 0.1), rgba(11, 18, 32, 0.35));
 }
 
 article.chapter {
@@ -482,8 +484,9 @@ article.chapter {
     margin: 0 auto;
     background: var(--panel);
     padding: 20px;
-    border-radius: 12px;
-    box-shadow: 0 8px 30px rgba(11, 22, 60, 0.05);
+    border-radius: 14px;
+    border: 1px solid rgba(120, 120, 140, 0.25);
+    box-shadow: 0 8px 30px rgba(11, 22, 60, 0.16);
 }
 
 .chapter h2 {
@@ -494,9 +497,9 @@ article.chapter {
 .btn {
     padding: 8px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(120, 120, 140, 0.25);
-    background: transparent;
-    color: var(--text);
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
     cursor: pointer;
 }
 
@@ -505,14 +508,15 @@ article.chapter {
 }
 
 .btn.primary {
-    background: #1f3bff;
+    background: linear-gradient(135deg, var(--orchid), var(--orchid-dark));
     color: white;
     border: none;
-    box-shadow: 0 6px 16px rgba(31, 59, 255, 0.2);
+    box-shadow: var(--shadow-sm);
 }
 
 .btn.primary:hover {
     transform: translateY(-1px);
+    box-shadow: var(--shadow-glow);
 }
 
 input[type="range"] {
@@ -529,7 +533,8 @@ input[type="range"] {
     margin: 0 auto;
     background: var(--panel);
     padding: 20px;
-    border-radius: 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(120, 120, 140, 0.25);
 }
 
 .sk-title {

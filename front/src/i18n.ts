@@ -129,11 +129,11 @@ const messages: Record<Locale, Messages> = {
       uploadCreatedChapter: 'Chapter uploaded: #{index} {title}',
       uploadFullDone: 'Whole book uploaded: {count} chapters parsed.',
       uploadFailed: 'Upload failed',
-      fullFormatTitle: 'Whole-book TXT format guide',
-      fullFormatHint1: 'Use one chapter title per line.',
-      fullFormatHint2: 'Each chapter title line should match patterns like:',
-      fullFormatHint3: '`Chapter 1 ...` or `第1章 ...`',
-      fullFormatHint4: 'Put chapter content below each chapter title.'
+      fullFormatTitle: 'Whole-book TXT format (works-aligned)',
+      fullFormatHint1: 'Use UTF-8 encoded `.txt` files only.',
+      fullFormatHint2: 'Use one chapter title per line, matching either format:',
+      fullFormatHint3: '`第1章 山边小村` or `Chapter 1: A Village by the Mountain`',
+      fullFormatHint4: 'Put chapter body below each title (blank-line paragraphs recommended).'
     },
     admin: {
       title: 'Admin Console',
@@ -324,11 +324,11 @@ const messages: Record<Locale, Messages> = {
       uploadCreatedChapter: '章节上传成功：第 {index} 章 {title}',
       uploadFullDone: '整本上传成功：共解析 {count} 章。',
       uploadFailed: '上传失败',
-      fullFormatTitle: '整本上传格式说明',
-      fullFormatHint1: '每章标题单独占一行。',
-      fullFormatHint2: '章节标题需匹配以下格式之一：',
-      fullFormatHint3: '`第1章 ...` 或 `Chapter 1 ...`',
-      fullFormatHint4: '章节正文写在对应标题后方。'
+      fullFormatTitle: '整本上传格式说明（与 works 样例统一）',
+      fullFormatHint1: '仅支持 UTF-8 编码的 `.txt` 文件。',
+      fullFormatHint2: '每章标题单独占一行，且需符合以下任一格式：',
+      fullFormatHint3: '`第1章 山边小村` 或 `Chapter 1: A Village by the Mountain`',
+      fullFormatHint4: '章节正文写在标题下方（建议段落间空一行）。'
     },
     admin: {
       title: '管理员后台',

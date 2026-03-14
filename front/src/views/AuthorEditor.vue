@@ -34,7 +34,7 @@
         <button type="submit" :disabled="saving">{{ isEdit ? t('author.saveEdit') : t('author.submitReview') }}</button>
         <button v-if="isEdit" type="button" class="danger" @click="removeBook">{{ t('author.deleteBook') }}</button>
       </div>
-      <p v-if="message">{{ message }}</p>
+      <p v-if="message" class="hint">{{ message }}</p>
     </form>
 
     <section class="panel upload-panel" v-if="isEdit">
@@ -86,7 +86,7 @@
       <button type="button" class="upload-btn" :disabled="uploading" @click="uploadTxt">
         {{ uploading ? t('author.uploading') : t('author.uploadButton') }}
       </button>
-      <p v-if="uploadMessage">{{ uploadMessage }}</p>
+      <p v-if="uploadMessage" class="hint">{{ uploadMessage }}</p>
     </section>
   </div>
 </template>
@@ -250,47 +250,70 @@ export default defineComponent({
 
 <style scoped>
 .author-editor {
-  max-width: 860px;
+  max-width: 920px;
   margin: 0 auto;
   padding: 20px;
   display: grid;
   gap: 14px;
 }
 
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+  padding: 14px 16px;
+}
+
+header h1 {
+  margin: 0;
+}
+
 .panel {
-  border: 1px solid #ececec;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--border-primary);
+  border-radius: 16px;
+  background: var(--bg-card);
   padding: 16px;
   display: grid;
   gap: 8px;
 }
 
+label {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
 input,
 textarea,
 select {
-  padding: 8px 10px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
 }
 
 .actions {
   display: flex;
   gap: 10px;
   margin-top: 8px;
+  flex-wrap: wrap;
 }
 
 button {
   padding: 8px 12px;
   border: none;
-  border-radius: 8px;
-  background: #1f3bff;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--orchid), var(--orchid-dark));
   color: #fff;
   cursor: pointer;
 }
 
 button.danger {
-  background: #b00020;
+  background: linear-gradient(135deg, #b91c1c, #dc2626);
 }
 
 .upload-panel h2 {
@@ -300,24 +323,26 @@ button.danger {
 .mode-tabs {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .mode-tabs button {
-  background: #ebefff;
-  color: #1d2f7f;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
 }
 
 .mode-tabs button.active {
-  background: #1f3bff;
-  color: #fff;
+  background: linear-gradient(135deg, var(--orchid), var(--orchid-dark));
+  border-color: var(--border-accent);
 }
 
 .format-hint {
-  border: 1px solid #d9e2ff;
-  background: #f5f8ff;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
   border-radius: 10px;
   padding: 10px 12px;
-  color: #20305f;
+  color: var(--text-secondary);
 }
 
 .format-hint ul {
@@ -338,5 +363,10 @@ button.danger {
 
 .upload-btn {
   width: fit-content;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-secondary);
 }
 </style>

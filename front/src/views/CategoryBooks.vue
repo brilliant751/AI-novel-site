@@ -5,9 +5,9 @@
       <RouterLink to="/books">{{ t('category.backToLibrary') }}</RouterLink>
     </header>
 
-    <p>{{ t('category.idLabel') }}: {{ id }}</p>
-    <p v-if="loading">{{ t('common.loading') }}</p>
-    <p v-else-if="error" class="error">{{ error }}</p>
+    <p class="meta">{{ t('category.idLabel') }}: {{ id }}</p>
+    <p v-if="loading" class="hint">{{ t('common.loading') }}</p>
+    <p v-else-if="error" class="hint error">{{ error }}</p>
 
     <ul v-else-if="list.length" class="list">
       <li v-for="book in list" :key="book.id">
@@ -15,7 +15,7 @@
         <span> · {{ book.author }}</span>
       </li>
     </ul>
-    <p v-else>{{ t('category.noBooks') }}</p>
+    <p v-else class="hint">{{ t('category.noBooks') }}</p>
   </div>
 </template>
 
@@ -57,8 +57,59 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.category-books { max-width: 860px; margin: 0 auto; padding: 20px; display: grid; gap: 12px; }
-header { display: flex; justify-content: space-between; align-items: center; }
-.list { margin: 0; padding-left: 16px; display: grid; gap: 8px; }
-.error { color: #b00020; }
+.category-books {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 18px;
+  border: 1px solid var(--border-primary);
+  background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+  padding: 14px 16px;
+}
+
+h1 {
+  margin: 0;
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.list {
+  margin: 0;
+  padding-left: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.list li {
+  list-style: none;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  background: var(--bg-card);
+  padding: 10px 12px;
+}
+
+.hint {
+  margin: 0;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  padding: 12px;
+}
+
+.error {
+  color: #fecaca;
+  border-color: #b91c1c;
+}
 </style>

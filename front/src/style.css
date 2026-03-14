@@ -1,9 +1,7 @@
 :root {
-  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Avenir Next', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #111827;
-  background: #f4f6fb;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -17,16 +15,21 @@
 body {
   margin: 0;
   min-width: 320px;
-  background: #f4f6fb;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 20% 0%, rgba(138, 122, 255, 0.25) 0, rgba(11, 18, 32, 0) 36%),
+    radial-gradient(circle at 80% 10%, rgba(0, 209, 178, 0.2) 0, rgba(11, 18, 32, 0) 32%),
+    linear-gradient(180deg, #060b14 0%, #0b1220 46%, #0e1728 100%);
+  background-attachment: fixed;
 }
 
 a {
-  color: #2746d8;
+  color: var(--cyan-light);
   text-decoration: none;
 }
 
 a:hover {
-  color: #1a33a5;
+  color: var(--cyan);
 }
 
 button,
@@ -34,6 +37,19 @@ input,
 textarea,
 select {
   font: inherit;
+}
+
+input,
+textarea,
+select {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
 }
 
 #app {

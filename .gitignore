@@ -55,3 +55,6 @@ blob-report/
 # Agents
 .ai-workspace/
 prompts/
+
+# Example Works
+works/

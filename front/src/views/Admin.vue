@@ -7,7 +7,7 @@
 
     <section class="panel">
       <h2>{{ t('admin.pendingBooks') }}</h2>
-      <p v-if="loading">{{ t('common.loading') }}</p>
+      <p v-if="loading" class="hint">{{ t('common.loading') }}</p>
       <ul v-else-if="pending.length">
         <li v-for="book in pending" :key="book.id">
           <div>
@@ -21,7 +21,7 @@
           </div>
         </li>
       </ul>
-      <p v-else>{{ t('admin.noPending') }}</p>
+      <p v-else class="hint">{{ t('admin.noPending') }}</p>
     </section>
 
     <section class="panel">
@@ -36,10 +36,10 @@
           </select>
         </li>
       </ul>
-      <p v-else>{{ t('admin.noUsers') }}</p>
+      <p v-else class="hint">{{ t('admin.noUsers') }}</p>
     </section>
 
-    <p v-if="message">{{ message }}</p>
+    <p v-if="message" class="hint">{{ message }}</p>
   </div>
 </template>
 
@@ -102,13 +102,86 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.admin { max-width: 980px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
-header { display: flex; justify-content: space-between; align-items: center; }
-.panel { border: 1px solid #ececec; border-radius: 12px; background: #fff; padding: 14px; }
-ul { margin: 0; padding-left: 16px; display: grid; gap: 10px; }
-li { display: grid; gap: 6px; }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; }
-input, select { padding: 6px 8px; border: 1px solid #ddd; border-radius: 8px; }
-button { padding: 6px 10px; border: none; border-radius: 8px; background: #1f3bff; color: #fff; cursor: pointer; }
-button.danger { background: #b00020; }
+.admin {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 18px;
+  border: 1px solid var(--border-primary);
+  background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+  padding: 14px 16px;
+}
+
+header h1 {
+  margin: 0;
+}
+
+.panel {
+  border: 1px solid var(--border-primary);
+  border-radius: 16px;
+  background: var(--bg-card);
+  padding: 14px;
+}
+
+.panel h2 {
+  margin: 0 0 10px;
+}
+
+ul {
+  margin: 0;
+  padding-left: 0;
+  display: grid;
+  gap: 10px;
+}
+
+li {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--bg-secondary);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+input,
+select {
+  padding: 8px 10px;
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+button {
+  padding: 8px 11px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--orchid), var(--orchid-dark));
+  color: #fff;
+  cursor: pointer;
+}
+
+button.danger {
+  background: linear-gradient(135deg, #b91c1c, #dc2626);
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-secondary);
+}
 </style>
